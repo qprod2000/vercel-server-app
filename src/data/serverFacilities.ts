@@ -56,20 +56,6 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     loginUrlExample: 'https://storyboard-ai-taupe.vercel.app'
   },
   {
-    id: 'llm-chat',
-    category: 'hosting',
-    name: 'LLM Chat & Dokumen',
-    badge: 'Asisten AI Pribadi',
-    shortDesc: 'Chat AI dengan banyak model gratis, mode jawaban terbaik, dan konteks dari dokumen yang Anda unggah.',
-    fullDesc: 'Aplikasi chat LLM yang berjalan di Vercel. Mendukung model cadangan otomatis, mode "Jawaban terbaik" (beberapa model + penilai), unggah dokumen (PDF teks, txt, md, csv, json) sebagai konteks, dan server MCP untuk klien lain. Akses dilindungi kata sandi khusus aplikasi ini.',
-    specs: ['Deployed di Vercel (Aktif)', 'Multi-model + Fallback Otomatis', 'Unggah Dokumen sebagai Konteks', 'Server MCP (/api/mcp)'],
-    protocol: 'HTTPS',
-    portOrEndpoint: 'llm-ten-delta.vercel.app',
-    status: 'online',
-    actionLabel: 'Buka LLM Chat',
-    loginUrlExample: 'https://llm-ten-delta.vercel.app'
-  },
-  {
     id: 'ai-chat',
     category: 'hosting',
     name: 'AI Chat (Agen & Proyek)',
