@@ -70,6 +70,20 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     loginUrlExample: 'https://llm-ten-delta.vercel.app'
   },
   {
+    id: 'ai-chat',
+    category: 'hosting',
+    name: 'AI Chat (Agen & Proyek)',
+    badge: 'Asisten AI dengan Proyek',
+    shortDesc: 'Chat AI dengan mode agen dan mode tanpa sensor, plus Proyek yang berbagi instruksi, memori, dan dokumen antar-chat.',
+    fullDesc: 'Aplikasi chat AI yang berjalan di Vercel. Mode agen memakai tool (pencarian web lewat MCP), mode tanpa sensor memakai model Venice dengan model cadangan otomatis. Fitur Proyek seperti di Claude: instruksi proyek, memori yang diperbarui otomatis setelah setiap jawaban, dan file pengetahuan yang ikut di setiap chat proyek. Akses dilindungi Cloudflare Access, dengan kuota token harian per pengguna.',
+    specs: ['Deployed di Vercel (Aktif)', 'Model Venice + OpenRouter dengan Fallback', 'Proyek: Instruksi, Memori & Dokumen', 'Cloudflare Access + Kuota Harian'],
+    protocol: 'HTTPS',
+    portOrEndpoint: 'aichat.adua.my.id',
+    status: 'online',
+    actionLabel: 'Buka AI Chat',
+    loginUrlExample: 'https://aichat.adua.my.id'
+  },
+  {
     id: 'nas-player',
     category: 'storage',
     name: 'NAS Player (Musik Cloud)',
