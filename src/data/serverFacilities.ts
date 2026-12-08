@@ -45,15 +45,15 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     id: 'storyboard-ai',
     category: 'hosting',
     name: 'Storyboard AI Studio',
-    badge: 'Aplikasi Unggulan Terintegrasi',
-    shortDesc: 'Platform AI Storyboard generator untuk memvisualisasikan adegan, skrip, dan scene video secara instan.',
-    fullDesc: 'Aplikasi web AI generasi visual yang telah aktif di Vercel (storyboard-ai-taupe.vercel.app). Mengubah naskah skenario menjadi storyboard visual, perancangan adegan film/animasi, dan dapat terhubung langsung ke database PostgreSQL server Anda.',
-    specs: ['Deployed di Vercel Edge (Aktif)', 'AI Visual Scene Generator', 'Tersambung ke PostgreSQL Server', 'Ekspor Storyboard PDF & Image'],
+    badge: 'Bagian dari AI Chat',
+    shortDesc: 'Cerita interaktif dengan pilihan aksi, penulis storyboard per adegan, brainstorming ide, dan editor naskah.',
+    fullDesc: 'Studio penulisan yang kini menjadi bagian dari AI Chat (menu Storyboard). Mainkan cerita interaktif yang bercabang lewat pilihan aksi, ubah bagian cerita menjadi storyboard per adegan (lokasi, jenis shot, dialog, suara dan musik), atau pakai mode brainstorming dan editor kritis. Akses lewat login Cloudflare Access dan kuota harian AI Chat.',
+    specs: ['Bagian dari AI Chat (aichat.adua.my.id)', 'Cerita Interaktif dengan Pilihan Aksi', 'Storyboard per Adegan + Ekspor .md', 'Model Venice + OpenRouter dengan Fallback'],
     protocol: 'HTTPS',
-    portOrEndpoint: 'storyboard-ai-taupe.vercel.app',
+    portOrEndpoint: 'aichat.adua.my.id/story',
     status: 'online',
     actionLabel: 'Luncurkan Storyboard AI',
-    loginUrlExample: 'https://storyboard-ai-taupe.vercel.app'
+    loginUrlExample: 'https://aichat.adua.my.id/story'
   },
   {
     id: 'ai-chat',
