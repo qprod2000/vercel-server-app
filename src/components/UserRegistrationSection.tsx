@@ -82,7 +82,7 @@ export const UserRegistrationSection: React.FC<UserRegistrationProps> = ({
         webmailAddress: `${sanitizedUsername}@cloud-node01.server.net`,
         databaseName: `db_${sanitizedUsername}`,
         hasStoryboardAi: needStoryboardAi,
-        storyboardUrl: 'https://aichat.adua.my.id/story',
+        storyboardUrl: 'https://aichat.adua.my.id',
         registeredAt: new Date().toLocaleDateString('id-ID', { dateStyle: 'full', timeStyle: 'short' })
       });
     }, 900);
@@ -206,19 +206,19 @@ Status: AKTIF
               <div className="p-4 rounded-xl bg-gradient-to-r from-indigo-950/70 to-slate-900 border border-indigo-500/40 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-                    <span>Aplikasi Storyboard AI Siap Digunakan</span>
+                    <span>AI Chat + Storyboard Siap Digunakan</span>
                   </div>
                   <div className="text-xs text-slate-300 mt-0.5">
-                    Akun Anda telah diizinkan untuk mengakses platform visual AI di <span className="font-mono text-white">aichat.adua.my.id/story</span>
+                    Akun Anda dapat memakai asisten AI, Proyek, dan Storyboard (menu /story) di <span className="font-mono text-white">aichat.adua.my.id</span>
                   </div>
                 </div>
                 <a
-                  href="https://aichat.adua.my.id/story"
+                  href="https://aichat.adua.my.id"
                   target="_blank"
                   rel="noreferrer"
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors shadow-md shadow-indigo-600/30"
                 >
-                  <span>Buka Storyboard AI</span>
+                  <span>Buka AI Chat</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -372,7 +372,7 @@ Status: AKTIF
                         onChange={(e) => setNeedStoryboardAi(e.target.checked)}
                         className="rounded accent-indigo-500"
                       />
-                      <span className="font-semibold text-indigo-300">Storyboard AI Studio (Vercel)</span>
+                      <span className="font-semibold text-indigo-300">AI Chat + Storyboard</span>
                     </label>
 
                     <label className="flex items-center gap-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 cursor-pointer hover:border-slate-700">
