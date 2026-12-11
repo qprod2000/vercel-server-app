@@ -12,6 +12,7 @@ import { UserTiersSection } from './components/UserTiersSection.tsx';
 import { UserRegistrationSection } from './components/UserRegistrationSection.tsx';
 import { AccessGuideSection } from './components/AccessGuideSection.tsx';
 import { Footer } from './components/Footer.tsx';
+import { ServicesSidebar } from './components/ServicesSidebar.tsx';
 import { ServiceLaunchpadModal } from './components/ServiceLaunchpadModal.tsx';
 import { LoginModal } from './components/LoginModal.tsx';
 import { HomelabExportModal } from './components/HomelabExportModal.tsx';
@@ -50,6 +51,10 @@ export default function App() {
         onOpenHomelabGuide={() => setIsHomelabModalOpen(true)}
       />
 
+      {/* Menu layanan yang sedang berjalan */}
+      <ServicesSidebar />
+
+      <div className="flex-1 flex flex-col lg:pl-72">
       <main className="flex-1">
         {/* Hero Section */}
         <Hero
@@ -84,6 +89,7 @@ export default function App() {
         onOpenRegister={() => scrollTo('pendaftaran')}
         onOpenLogin={() => setIsLoginModalOpen(true)}
       />
+      </div>
 
       {/* Facility Connection Modal */}
       <ServiceLaunchpadModal
