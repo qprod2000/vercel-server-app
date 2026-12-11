@@ -82,7 +82,7 @@ export const UserRegistrationSection: React.FC<UserRegistrationProps> = ({
         webmailAddress: `${sanitizedUsername}@cloud-node01.server.net`,
         databaseName: `db_${sanitizedUsername}`,
         hasStoryboardAi: needStoryboardAi,
-        storyboardUrl: 'https://storyboard-ai-taupe.vercel.app',
+        storyboardUrl: 'https://aichat.adua.my.id/story',
         registeredAt: new Date().toLocaleDateString('id-ID', { dateStyle: 'full', timeStyle: 'short' })
       });
     }, 900);
@@ -209,11 +209,11 @@ Status: AKTIF
                     <span>Aplikasi Storyboard AI Siap Digunakan</span>
                   </div>
                   <div className="text-xs text-slate-300 mt-0.5">
-                    Akun Anda telah diizinkan untuk mengakses platform visual AI di <span className="font-mono text-white">storyboard-ai-taupe.vercel.app</span>
+                    Akun Anda telah diizinkan untuk mengakses platform visual AI di <span className="font-mono text-white">aichat.adua.my.id/story</span>
                   </div>
                 </div>
                 <a
-                  href="https://storyboard-ai-taupe.vercel.app/"
+                  href="https://aichat.adua.my.id/story"
                   target="_blank"
                   rel="noreferrer"
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors shadow-md shadow-indigo-600/30"

@@ -68,10 +68,10 @@ export const Hero: React.FC<HeroProps> = ({ onRegisterClick, onExploreFacilities
               Aplikasi Unggulan Terintegrasi: <span className="font-semibold text-white">Storyboard AI Studio</span>
             </span>
             <span className="text-slate-600 hidden sm:inline">·</span>
-            <span className="font-mono text-indigo-400 hidden sm:inline">storyboard-ai-taupe.vercel.app</span>
+            <span className="font-mono text-indigo-400 hidden sm:inline">aichat.adua.my.id/story</span>
           </div>
           <a
-            href="https://storyboard-ai-taupe.vercel.app/"
+            href="https://aichat.adua.my.id/story"
             target="_blank"
             rel="noreferrer"
             className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center gap-1 shrink-0"
