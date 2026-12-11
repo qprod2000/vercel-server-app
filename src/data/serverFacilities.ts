@@ -42,27 +42,13 @@ export const SERVER_STATS = {
 
 export const SERVER_FACILITIES: ServerFacility[] = [
   {
-    id: 'storyboard-ai',
-    category: 'hosting',
-    name: 'Storyboard AI Studio',
-    badge: 'Bagian dari AI Chat',
-    shortDesc: 'Cerita interaktif dengan pilihan aksi, penulis storyboard per adegan, brainstorming ide, dan editor naskah.',
-    fullDesc: 'Studio penulisan yang kini menjadi bagian dari AI Chat (menu Storyboard). Mainkan cerita interaktif yang bercabang lewat pilihan aksi, ubah bagian cerita menjadi storyboard per adegan (lokasi, jenis shot, dialog, suara dan musik), atau pakai mode brainstorming dan editor kritis. Akses lewat login Cloudflare Access dan kuota harian AI Chat.',
-    specs: ['Bagian dari AI Chat (aichat.adua.my.id)', 'Cerita Interaktif dengan Pilihan Aksi', 'Storyboard per Adegan + Ekspor .md', 'Model Venice + OpenRouter dengan Fallback'],
-    protocol: 'HTTPS',
-    portOrEndpoint: 'aichat.adua.my.id/story',
-    status: 'online',
-    actionLabel: 'Luncurkan Storyboard AI',
-    loginUrlExample: 'https://aichat.adua.my.id/story'
-  },
-  {
     id: 'ai-chat',
     category: 'hosting',
-    name: 'AI Chat (Agen & Proyek)',
-    badge: 'Asisten AI dengan Proyek',
-    shortDesc: 'Chat AI dengan mode agen dan mode tanpa sensor, plus Proyek yang berbagi instruksi, memori, dan dokumen antar-chat.',
-    fullDesc: 'Aplikasi chat AI yang berjalan di Vercel. Mode agen memakai tool (pencarian web lewat MCP), mode tanpa sensor memakai model Venice dengan model cadangan otomatis. Fitur Proyek seperti di Claude: instruksi proyek, memori yang diperbarui otomatis setelah setiap jawaban, dan file pengetahuan yang ikut di setiap chat proyek. Akses dilindungi Cloudflare Access, dengan kuota token harian per pengguna.',
-    specs: ['Deployed di Vercel (Aktif)', 'Model Venice + OpenRouter dengan Fallback', 'Proyek: Instruksi, Memori & Dokumen', 'Cloudflare Access + Kuota Harian'],
+    name: 'AI Chat + Storyboard',
+    badge: 'Asisten AI, Proyek & Storyboard',
+    shortDesc: 'Chat AI dengan mode agen, tanpa sensor, dan Jawaban terbaik, plus Proyek dan Storyboard (cerita interaktif & storyboard per adegan) dalam satu aplikasi.',
+    fullDesc: 'Aplikasi chat AI yang berjalan di Vercel. Mode agen memakai tool (pencarian web lewat MCP), mode tanpa sensor memakai model Venice dengan model cadangan otomatis. Fitur Proyek seperti di Claude: instruksi proyek, memori yang diperbarui otomatis setelah setiap jawaban, dan file pengetahuan yang ikut di setiap chat proyek. Menu Storyboard (aichat.adua.my.id/story) berisi cerita interaktif dengan pilihan aksi, penulis storyboard per adegan (lokasi, jenis shot, dialog, suara dan musik) dengan ekspor .md, brainstorming ide, dan editor naskah. Akses dilindungi Cloudflare Access, dengan kuota token harian per pengguna yang berlaku untuk chat dan Storyboard.',
+    specs: ['Mode Agen, Tanpa Sensor & Jawaban Terbaik', 'Proyek: Instruksi, Memori & Dokumen', 'Storyboard & Cerita Interaktif (/story)', 'Cloudflare Access + Kuota Harian'],
     protocol: 'HTTPS',
     portOrEndpoint: 'aichat.adua.my.id',
     status: 'online',

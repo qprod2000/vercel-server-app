@@ -1,13 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Globe, HardDrive, Database, Terminal, Shield, ExternalLink, RefreshCw, PanelLeft, X } from 'lucide-react';
 import { SERVER_FACILITIES, ServerFacility } from '../data/serverFacilities.ts';
+import { refreshServiceHealth, useServiceHealth } from '../hooks/useServiceHealth.ts';
 
 // Sidebar "Layanan Aktif": hanya layanan yang lolos cek /api/health (benar-benar
 // merespons). Diperbarui tiap 60 detik.
-
-type Health = { id: string; up: boolean; status: number | null; ms: number };
-
-const REFRESH_MS = 60_000;
 
 function categoryIcon(category: ServerFacility['category']) {
   switch (category) {
@@ -34,36 +31,11 @@ function hostOf(url: string) {
 }
 
 export const ServicesSidebar: React.FC = () => {
-  const [health, setHealth] = useState<Health[] | null>(null);
-  const [checkedAt, setCheckedAt] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const { services: health, checkedAt, error, loading, upIds } = useServiceHealth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const load = refreshServiceHealth;
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/health', { cache: 'no-store' });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json()) as { checkedAt: string; services: Health[] };
-      setHealth(data.services);
-      setCheckedAt(data.checkedAt);
-      setError(false);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => clearInterval(t);
-  }, [load]);
-
-  const upIds = new Set((health ?? []).filter((h) => h.up).map((h) => h.id));
-  const running = SERVER_FACILITIES.filter((f) => upIds.has(f.id));
+  const running = upIds ? SERVER_FACILITIES.filter((f) => upIds.has(f.id)) : [];
   const latency = new Map((health ?? []).map((h) => [h.id, h.ms]));
 
   const content = (

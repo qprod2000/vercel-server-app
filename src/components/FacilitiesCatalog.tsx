@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SERVER_FACILITIES, ServerFacility } from '../data/serverFacilities.ts';
+import { useServiceHealth } from '../hooks/useServiceHealth.ts';
 import { Globe, HardDrive, Database, Terminal, Shield, ArrowUpRight, Check, Layers, ExternalLink } from 'lucide-react';
 
 interface FacilitiesCatalogProps {
@@ -10,20 +11,26 @@ interface FacilitiesCatalogProps {
 export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ onOpenLaunchpad, onRegisterClick }) => {
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
-  const countBy = (cat: string) => SERVER_FACILITIES.filter((f) => f.category === cat).length;
+  // Hanya kartu layanan yang lolos cek /api/health. Jika cek gagal dimuat,
+  // semua kartu tetap ditampilkan (lebih baik daripada katalog kosong).
+  const { upIds, error } = useServiceHealth();
+  const loadingHealth = upIds === null && !error;
+  const visible = upIds ? SERVER_FACILITIES.filter((f) => upIds.has(f.id)) : error ? SERVER_FACILITIES : [];
+  const countBy = (cat: string) => visible.filter((f) => f.category === cat).length;
 
   const categories = [
-    { id: 'all', label: 'Semua Fasilitas', count: SERVER_FACILITIES.length },
+    { id: 'all', label: 'Semua Fasilitas', count: visible.length },
     { id: 'hosting', label: 'Web Apps & Hosting', count: countBy('hosting') },
     { id: 'storage', label: 'Storage & Drive', count: countBy('storage') },
     { id: 'database', label: 'Database Relasional', count: countBy('database') },
     { id: 'devops', label: 'DevOps & Docker', count: countBy('devops') },
     { id: 'network', label: 'Jaringan & Email', count: countBy('network') },
-  ];
+  ].filter((c) => c.id === 'all' || c.count > 0);
+  const activeCategory = categories.some((c) => c.id === filterCategory) ? filterCategory : 'all';
 
-  const filteredFacilities = filterCategory === 'all'
-    ? SERVER_FACILITIES
-    : SERVER_FACILITIES.filter((f) => f.category === filterCategory);
+  const filteredFacilities = activeCategory === 'all'
+    ? visible
+    : visible.filter((f) => f.category === activeCategory);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -72,20 +79,31 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ onOpenLaun
               key={cat.id}
               onClick={() => setFilterCategory(cat.id)}
               className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-all flex items-center gap-2 ${
-                filterCategory === cat.id
+                activeCategory === cat.id
                   ? 'bg-indigo-600 text-white font-semibold shadow-sm'
                   : 'text-slate-400 hover:text-white bg-slate-900/60 hover:bg-slate-900'
               }`}
             >
               <span>{cat.label}</span>
               <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
-                filterCategory === cat.id ? 'bg-indigo-800 text-white' : 'bg-slate-800 text-slate-400'
+                activeCategory === cat.id ? 'bg-indigo-800 text-white' : 'bg-slate-800 text-slate-400'
               }`}>
                 {cat.count}
               </span>
             </button>
           ))}
         </div>
+
+        {loadingHealth && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-72 rounded-2xl border border-slate-800 bg-slate-900/40 animate-pulse" />
+            ))}
+          </div>
+        )}
+        {error && upIds === null && (
+          <p className="mb-6 text-xs text-amber-400">Status layanan gagal diperiksa; semua layanan ditampilkan.</p>
+        )}
 
         {/* Grid of Facilities */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

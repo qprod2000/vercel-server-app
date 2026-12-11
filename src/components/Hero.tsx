@@ -65,18 +65,18 @@ export const Hero: React.FC<HeroProps> = ({ onRegisterClick, onExploreFacilities
           <div className="flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span className="text-slate-300">
-              Aplikasi Unggulan Terintegrasi: <span className="font-semibold text-white">Storyboard AI Studio</span>
+              Aplikasi Unggulan Terintegrasi: <span className="font-semibold text-white">AI Chat + Storyboard</span>
             </span>
             <span className="text-slate-600 hidden sm:inline">·</span>
-            <span className="font-mono text-indigo-400 hidden sm:inline">aichat.adua.my.id/story</span>
+            <span className="font-mono text-indigo-400 hidden sm:inline">aichat.adua.my.id</span>
           </div>
           <a
-            href="https://aichat.adua.my.id/story"
+            href="https://aichat.adua.my.id"
             target="_blank"
             rel="noreferrer"
             className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center gap-1 shrink-0"
           >
-            <span>Luncurkan Storyboard AI</span>
+            <span>Buka AI Chat</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </a>
         </div>
