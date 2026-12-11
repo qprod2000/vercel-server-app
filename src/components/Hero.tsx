@@ -72,8 +72,6 @@ export const Hero: React.FC<HeroProps> = ({ onRegisterClick, onExploreFacilities
           </div>
           <a
             href="https://aichat.adua.my.id"
-            target="_blank"
-            rel="noreferrer"
             className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center gap-1 shrink-0"
           >
             <span>Buka AI Chat</span>

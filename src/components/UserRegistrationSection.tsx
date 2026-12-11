@@ -214,8 +214,6 @@ Status: AKTIF
                 </div>
                 <a
                   href="https://aichat.adua.my.id"
-                  target="_blank"
-                  rel="noreferrer"
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors shadow-md shadow-indigo-600/30"
                 >
                   <span>Buka AI Chat</span>

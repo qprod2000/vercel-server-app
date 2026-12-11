@@ -86,8 +86,6 @@ export const ServiceLaunchpadModal: React.FC<ServiceLaunchpadModalProps> = ({
           </button>
           <a
             href={facility.loginUrlExample}
-            target="_blank"
-            rel="noreferrer"
             className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow-md shadow-indigo-600/30 flex items-center gap-1.5 transition-all"
           >
             <span>Kunjungi Halaman Layanan</span>

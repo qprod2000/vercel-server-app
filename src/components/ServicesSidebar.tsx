@@ -75,8 +75,6 @@ export const ServicesSidebar: React.FC = () => {
           <a
             key={f.id}
             href={f.loginUrlExample}
-            target="_blank"
-            rel="noreferrer"
             onClick={() => setMobileOpen(false)}
             className="group flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/80 transition-colors"
           >
