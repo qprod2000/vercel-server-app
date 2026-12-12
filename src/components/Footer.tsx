@@ -49,9 +49,6 @@ export const Footer: React.FC = () => {
               <li>
                 <a href="#akses" className="hover:text-white transition-colors">Cara mendapatkan akses</a>
               </li>
-              <li>
-                <a href="#status-server" className="hover:text-white transition-colors">Status layanan</a>
-              </li>
             </ul>
           </div>
         </div>

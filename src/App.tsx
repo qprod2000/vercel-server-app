@@ -6,7 +6,6 @@
 import React, { useState } from 'react';
 import { Navbar } from './components/Navbar.tsx';
 import { Hero } from './components/Hero.tsx';
-import { ServerStatusWidget } from './components/ServerStatusWidget.tsx';
 import { FacilitiesCatalog } from './components/FacilitiesCatalog.tsx';
 import { AccessGuideSection } from './components/AccessGuideSection.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -31,7 +30,6 @@ export default function App() {
       <div className="flex-1 flex flex-col lg:pl-72">
         <main className="flex-1">
           <Hero onAccessClick={() => scrollTo('akses')} onExploreFacilities={() => scrollTo('fasilitas')} />
-          <ServerStatusWidget />
           <FacilitiesCatalog onOpenLaunchpad={setSelectedFacility} />
           <AccessGuideSection />
         </main>

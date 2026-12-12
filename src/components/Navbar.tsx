@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Server, KeyRound, Menu, X, Activity } from 'lucide-react';
+import { Server, KeyRound, Menu, X } from 'lucide-react';
+import { StatusPill } from './StatusPill.tsx';
 
 interface NavbarProps {
   onOpenAccess: () => void;
 }
 
 const LINKS = [
-  { href: '#status-server', label: 'Status Layanan' },
   { href: '#fasilitas', label: 'Detail Layanan' },
   { href: '#akses', label: 'Cara Akses' },
 ];
@@ -28,18 +28,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAccess }) => {
         </a>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-          {LINKS.map((l, i) => (
-            <a key={l.href} href={l.href} className="hover:text-white transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5">
-              {i === 0 && <Activity className="w-3.5 h-3.5 text-emerald-400" />}
-              <span>{l.label}</span>
+          {LINKS.map((l) => (
+            <a key={l.href} href={l.href} className="hover:text-white transition-colors whitespace-nowrap shrink-0">
+              {l.label}
             </a>
           ))}
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
+          <StatusPill />
           <button
             onClick={onOpenAccess}
-            className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-lg shadow-md shadow-indigo-600/30 transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5"
+            className="hidden sm:flex px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-lg shadow-md shadow-indigo-600/30 transition-all whitespace-nowrap shrink-0 items-center gap-1.5"
           >
             <KeyRound className="w-3.5 h-3.5" />
             <span>Cara Akses</span>

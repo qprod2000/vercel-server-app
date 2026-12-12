@@ -12,7 +12,6 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ onAccessClick, onExploreFacilities }) => {
   const { services, error } = useServiceHealth();
   const byId = new Map((services ?? []).map((s) => [s.id, s]));
-  const upCount = (services ?? []).filter((s) => s.up).length;
 
   return (
     <section className="relative overflow-hidden pt-12 pb-16 md:pt-16 md:pb-24 border-b border-slate-900">
@@ -22,23 +21,6 @@ export const Hero: React.FC<HeroProps> = ({ onAccessClick, onExploreFacilities }
       />
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-mono text-slate-400 mb-6">
-          {services === null && !error ? (
-            <span>Memeriksa layanan…</span>
-          ) : error && services === null ? (
-            <span className="text-amber-400">Status layanan gagal diperiksa</span>
-          ) : (
-            <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>
-                {upCount} dari {SERVER_FACILITIES.length} layanan berjalan
-              </span>
-            </span>
-          )}
-          <span aria-hidden="true">·</span>
-          <span>adua.my.id</span>
-        </div>
-
         <div className="text-center max-w-4xl mx-auto mb-8">
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15]" style={{ textWrap: 'balance' }}>
             Halaman Muka Layanan adua.my.id
