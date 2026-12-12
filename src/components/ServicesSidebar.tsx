@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RefreshCw, PanelLeft, X } from 'lucide-react';
 import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
 import { categoryIcon } from './serviceIcons.tsx';
+import { UptimeCard } from './UptimeCard.tsx';
 import { refreshServiceHealth, useServiceHealth } from '../hooks/useServiceHealth.ts';
 
 // Sidebar "Layanan Aktif": hanya layanan yang lolos cek /api/health (benar-benar
@@ -50,7 +51,8 @@ export const ServicesSidebar: React.FC = () => {
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5" aria-label="Layanan aktif">
+      <div className="flex-1 overflow-y-auto pb-4">
+      <nav className="px-2 pb-4 space-y-0.5" aria-label="Layanan aktif">
         {health === null && !error &&
           [0, 1, 2].map((i) => <div key={i} className="h-12 mx-2 my-1 rounded-lg bg-slate-900 animate-pulse" />)}
 
@@ -79,6 +81,8 @@ export const ServicesSidebar: React.FC = () => {
           </a>
         ))}
       </nav>
+      <UptimeCard />
+      </div>
     </div>
   );
 

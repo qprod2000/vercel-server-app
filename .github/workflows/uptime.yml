@@ -1,0 +1,50 @@
+name: Uptime
+
+# Cek layanan tiap ~5 menit (jadwal GitHub bisa terlambat beberapa menit)
+# dan simpan riwayat 24 jam ke branch `uptime-data` sebagai satu commit
+# (ditimpa tiap kali, jadi branch tidak membengkak). Dibaca oleh /api/uptime.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            src/data
+            src/lib
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Ambil riwayat lama
+        run: |
+          if git fetch --depth=1 origin uptime-data 2>/dev/null; then
+            git show FETCH_HEAD:uptime.json > /tmp/old.json || echo '{}' > /tmp/old.json
+          else
+            echo '{}' > /tmp/old.json
+          fi
+      - name: Cek layanan
+        run: |
+          mkdir -p /tmp/out
+          node scripts/uptime-record.ts /tmp/old.json /tmp/out/uptime.json
+      - name: Simpan ke branch uptime-data
+        run: |
+          cd /tmp/out
+          git init -q -b uptime-data
+          git add uptime.json
+          git -c user.name="uptime-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Uptime $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" uptime-data

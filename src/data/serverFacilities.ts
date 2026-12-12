@@ -80,7 +80,7 @@ export const ACCESS_GUIDES = [
   },
   {
     id: 'status',
-    title: 'Dari mana status "berjalan" di halaman ini?',
-    content: 'Status diperiksa langsung: server halaman ini membuka alamat setiap layanan dan mencatat apakah layanan merespons beserta waktu responsnya. Pemeriksaan diulang setiap menit. Layanan yang tidak merespons tidak ditampilkan di daftar.'
+    title: 'Dari mana status dan angka uptime di halaman ini?',
+    content: 'Status diperiksa langsung: server halaman ini membuka alamat setiap layanan dan mencatat apakah layanan merespons beserta waktu responsnya. Pemeriksaan diulang setiap menit. Uptime 24 jam dihitung dari cek otomatis tiap sekitar 5 menit yang dicatat terpisah.'
   }
 ];
