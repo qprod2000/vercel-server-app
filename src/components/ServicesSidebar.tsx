@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { RefreshCw, PanelLeft, X } from 'lucide-react';
+import { RefreshCw, PanelLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
 import { categoryIcon } from './serviceIcons.tsx';
 import { UptimeCard } from './UptimeCard.tsx';
 import { refreshServiceHealth, useServiceHealth } from '../hooks/useServiceHealth.ts';
+import { formatPercent, uptimeTone, useUptime } from '../hooks/useUptime.ts';
 
 // Sidebar "Layanan Aktif": hanya layanan yang lolos cek /api/health (benar-benar
-// merespons). Diperbarui tiap 60 detik.
-
+// merespons). Diperbarui tiap 60 detik. Di desktop bisa dilipat menjadi
+// rel ikon (pilihan disimpan di browser, lihat App.tsx).
 
 function hostOf(url: string) {
   try {
@@ -18,15 +19,23 @@ function hostOf(url: string) {
   }
 }
 
-export const ServicesSidebar: React.FC = () => {
+interface ServicesSidebarProps {
+  collapsed: boolean;
+  onToggle: () => void;
+}
+
+export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onToggle }) => {
   const { services: health, checkedAt, error, loading, upIds } = useServiceHealth();
+  const { data: uptime } = useUptime();
   const [mobileOpen, setMobileOpen] = useState(false);
   const load = refreshServiceHealth;
 
   const running = upIds ? SERVER_FACILITIES.filter((f) => upIds.has(f.id)) : [];
   const latency = new Map((health ?? []).map((h) => [h.id, h.ms]));
 
-  const content = (
+  const iconBtn = 'p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-50';
+
+  const content = (desktop: boolean) => (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between pl-4 pr-12 lg:pr-4 pt-5 pb-3">
         <div>
@@ -39,16 +48,23 @@ export const ServicesSidebar: React.FC = () => {
                 : `${running.length} berjalan${checkedAt ? ` · cek ${new Date(checkedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''}`}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          title="Periksa ulang"
-          aria-label="Periksa ulang status layanan"
-          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            title="Periksa ulang"
+            aria-label="Periksa ulang status layanan"
+            className={iconBtn}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          {desktop && (
+            <button type="button" onClick={onToggle} title="Lipat sidebar" aria-label="Lipat sidebar" className={iconBtn}>
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto pb-4">
@@ -86,11 +102,47 @@ export const ServicesSidebar: React.FC = () => {
     </div>
   );
 
+  // Rel ikon saat sidebar dilipat: ikon layanan + status, dan uptime 24 jam.
+  const rail = (
+    <div className="flex flex-col items-center h-full pt-4 pb-4 gap-2">
+      <button type="button" onClick={onToggle} title="Buka sidebar" aria-label="Buka sidebar" className={iconBtn}>
+        <PanelLeftOpen className="w-4 h-4" />
+      </button>
+      <div className="w-8 border-t border-slate-800 my-1" />
+      {running.map((f) => (
+        <a
+          key={f.id}
+          href={f.loginUrlExample}
+          title={`${f.name}${latency.has(f.id) ? ` · ${latency.get(f.id)} ms` : ''}`}
+          aria-label={f.name}
+          className="relative w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-600 flex items-center justify-center"
+        >
+          {categoryIcon(f.category)}
+          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-950" />
+        </a>
+      ))}
+      {uptime && uptime.percent !== null && (
+        <button
+          type="button"
+          onClick={onToggle}
+          title="Uptime 24 jam · buka sidebar untuk rincian"
+          className={`mt-2 text-[10px] font-mono font-bold ${uptimeTone(uptime.percent).text}`}
+        >
+          {formatPercent(uptime.percent)}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <>
-      {/* Desktop: sidebar tetap di kiri, tidak ikut ter-scroll. */}
-      <aside className="hidden lg:block fixed left-0 top-[67px] bottom-0 w-72 border-r border-slate-800/90 bg-slate-950 z-30">
-        {content}
+      {/* Desktop: sidebar tetap di kiri, tidak ikut ter-scroll; bisa dilipat. */}
+      <aside
+        className={`hidden lg:block fixed left-0 top-[67px] bottom-0 border-r border-slate-800/90 bg-slate-950 z-30 transition-[width] duration-200 ${
+          collapsed ? 'w-16' : 'w-72'
+        }`}
+      >
+        {collapsed ? rail : content(true)}
       </aside>
 
       {/* Mobile: tombol mengambang membuka laci. */}
@@ -114,7 +166,7 @@ export const ServicesSidebar: React.FC = () => {
             >
               <X className="w-4 h-4" />
             </button>
-            {content}
+            {content(false)}
           </aside>
         </div>
       )}
