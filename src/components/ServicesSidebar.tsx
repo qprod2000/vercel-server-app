@@ -3,6 +3,7 @@ import { RefreshCw, PanelLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-r
 import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
 import { categoryIcon } from './serviceIcons.tsx';
 import { UptimeCard } from './UptimeCard.tsx';
+import { Brand } from './Brand.tsx';
 import { refreshServiceHealth, useServiceHealth } from '../hooks/useServiceHealth.ts';
 import { formatPercent, uptimeTone, useUptime } from '../hooks/useUptime.ts';
 
@@ -37,7 +38,10 @@ export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onT
 
   const content = (desktop: boolean) => (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between pl-4 pr-12 lg:pr-4 pt-5 pb-3">
+      <div className="px-4 pt-4 pb-4 border-b border-slate-800/90">
+        <Brand />
+      </div>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3">
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Layanan Aktif</div>
           <div className="text-[11px] text-slate-500 mt-0.5">
@@ -105,6 +109,8 @@ export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onT
   // Rel ikon saat sidebar dilipat: ikon layanan + status, dan uptime 24 jam.
   const rail = (
     <div className="flex flex-col items-center h-full pt-4 pb-4 gap-2">
+      <Brand compact />
+      <div className="w-8 border-t border-slate-800 my-1" />
       <button type="button" onClick={onToggle} title="Buka sidebar" aria-label="Buka sidebar" className={iconBtn}>
         <PanelLeftOpen className="w-4 h-4" />
       </button>
@@ -138,7 +144,7 @@ export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onT
     <>
       {/* Desktop: sidebar tetap di kiri, tidak ikut ter-scroll; bisa dilipat. */}
       <aside
-        className={`hidden lg:block fixed left-0 top-[67px] bottom-0 border-r border-slate-800/90 bg-slate-950 z-30 transition-[width] duration-200 ${
+        className={`hidden lg:block fixed left-0 top-0 bottom-0 border-r border-slate-800/90 bg-slate-950 z-30 transition-[width] duration-200 ${
           collapsed ? 'w-16' : 'w-72'
         }`}
       >

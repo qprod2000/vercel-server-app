@@ -4,7 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import { Navbar } from './components/Navbar.tsx';
+import { KeyRound } from 'lucide-react';
+import { Brand } from './components/Brand.tsx';
 import { Hero } from './components/Hero.tsx';
 import { FacilitiesCatalog } from './components/FacilitiesCatalog.tsx';
 import { AccessGuideSection } from './components/AccessGuideSection.tsx';
@@ -41,7 +42,20 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-600 selection:text-white">
-      <Navbar onOpenAccess={() => scrollTo('akses')} />
+      {/* Di mobile sidebar tersembunyi, jadi logo tampil di kiri atas halaman */}
+      <div className="lg:hidden absolute top-4 left-4 z-30">
+        <Brand />
+      </div>
+
+      {/* Tombol Cara Akses mengambang di kanan atas layar */}
+      <button
+        type="button"
+        onClick={() => scrollTo('akses')}
+        className="fixed top-4 right-4 z-40 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-lg shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-1.5"
+      >
+        <KeyRound className="w-3.5 h-3.5" />
+        <span>Cara Akses</span>
+      </button>
 
       {/* Menu layanan yang sedang berjalan */}
       <ServicesSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />

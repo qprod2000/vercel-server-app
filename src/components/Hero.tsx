@@ -8,7 +8,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ onAccessClick, onExploreFacilities }) => {
   return (
-    <section className="relative overflow-hidden pt-12 pb-16 md:pt-16 md:pb-24 border-b border-slate-900">
+    <section className="relative overflow-hidden pt-20 pb-16 md:pt-24 md:pb-24 border-b border-slate-900">
       <div
         className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[360px] bg-indigo-900/15 blur-[120px] pointer-events-none rounded-full"
         aria-hidden="true"
