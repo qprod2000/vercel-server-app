@@ -44,7 +44,9 @@ jobs:
       - name: Simpan ke branch uptime-data
         run: |
           cd /tmp/out
+          # vercel.json dibaca Vercel dari commit ini sendiri: matikan deploy branch data.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git init -q -b uptime-data
-          git add uptime.json
+          git add uptime.json vercel.json
           git -c user.name="uptime-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Uptime $(date -u +%FT%TZ)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" uptime-data
