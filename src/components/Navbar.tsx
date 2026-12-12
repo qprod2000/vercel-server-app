@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Server, KeyRound, Menu, X } from 'lucide-react';
-import { StatusPill } from './StatusPill.tsx';
 
 interface NavbarProps {
   onOpenAccess: () => void;
@@ -36,7 +35,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAccess }) => {
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
-          <StatusPill />
           <button
             onClick={onOpenAccess}
             className="hidden sm:flex px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-lg shadow-md shadow-indigo-600/30 transition-all whitespace-nowrap shrink-0 items-center gap-1.5"
