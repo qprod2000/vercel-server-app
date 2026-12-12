@@ -1,25 +1,12 @@
 import React, { useState } from 'react';
-import { Globe, HardDrive, Database, Terminal, Shield, ExternalLink, RefreshCw, PanelLeft, X } from 'lucide-react';
-import { SERVER_FACILITIES, ServerFacility } from '../data/serverFacilities.ts';
+import { RefreshCw, PanelLeft, X } from 'lucide-react';
+import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
+import { categoryIcon } from './serviceIcons.tsx';
 import { refreshServiceHealth, useServiceHealth } from '../hooks/useServiceHealth.ts';
 
 // Sidebar "Layanan Aktif": hanya layanan yang lolos cek /api/health (benar-benar
 // merespons). Diperbarui tiap 60 detik.
 
-function categoryIcon(category: ServerFacility['category']) {
-  switch (category) {
-    case 'hosting':
-      return <Globe className="w-4 h-4 text-indigo-400" />;
-    case 'storage':
-      return <HardDrive className="w-4 h-4 text-cyan-400" />;
-    case 'database':
-      return <Database className="w-4 h-4 text-emerald-400" />;
-    case 'devops':
-      return <Terminal className="w-4 h-4 text-amber-400" />;
-    default:
-      return <Shield className="w-4 h-4 text-rose-400" />;
-  }
-}
 
 function hostOf(url: string) {
   try {
@@ -89,7 +76,6 @@ export const ServicesSidebar: React.FC = () => {
                 {latency.has(f.id) ? ` · ${latency.get(f.id)} ms` : ''}
               </span>
             </span>
-            <ExternalLink className="w-3.5 h-3.5 shrink-0 text-slate-600 group-hover:text-slate-300" />
           </a>
         ))}
       </nav>

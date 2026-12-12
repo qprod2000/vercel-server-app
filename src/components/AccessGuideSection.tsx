@@ -1,55 +1,74 @@
 import React, { useState } from 'react';
 import { ACCESS_GUIDES } from '../data/serverFacilities.ts';
-import { ChevronDown, BookOpen, HelpCircle } from 'lucide-react';
+import { ChevronDown, Mail, KeyRound, LogIn } from 'lucide-react';
+
+// Akses yang sebenarnya: tidak ada akun atau kata sandi di halaman ini.
+// Layanan dilindungi Cloudflare Access; admin mendaftarkan email pengguna,
+// lalu pengguna masuk dengan kode sekali pakai yang dikirim ke email itu.
+
+const STEPS = [
+  {
+    icon: Mail,
+    title: '1. Minta akses ke admin',
+    text: 'Sebutkan email yang ingin dipakai dan layanan yang dibutuhkan. Admin menambahkan email itu ke Cloudflare Access.',
+  },
+  {
+    icon: LogIn,
+    title: '2. Buka alamat layanan',
+    text: 'Misalnya aichat.adua.my.id. Cloudflare akan menampilkan halaman login dan meminta email Anda.',
+  },
+  {
+    icon: KeyRound,
+    title: '3. Masukkan kode dari email',
+    text: 'Kode sekali pakai dikirim ke email Anda. Tidak ada kata sandi yang perlu diingat.',
+  },
+];
 
 export const AccessGuideSection: React.FC = () => {
-  const [openId, setOpenId] = useState<string | null>('wp-guide');
-
-  const toggle = (id: string) => {
-    setOpenId(openId === id ? null : id);
-  };
+  const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <section id="panduan" className="py-20 border-b border-slate-900 bg-slate-950/70">
-      <div className="max-w-4xl mx-auto px-6">
+    <section id="akses" className="py-20 border-b border-slate-900 bg-slate-950/70">
+      <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-12">
           <div className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">
-            Dokumentasi &amp; Bantuan Teknis
+            Akses
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-            Panduan Menggunakan Fasilitas Server Cloud
+            Cara Mendapatkan Akses
           </h2>
           <p className="mt-2 text-sm text-slate-400">
-            Instruksi cara mengakses situs WordPress, menghubungkan Cloud Drive, dan setting domain kustom.
+            Tidak ada pendaftaran mandiri. Akses diberikan admin per email.
           </p>
         </div>
 
-        <div className="space-y-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
+          {STEPS.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="p-5 rounded-xl border border-slate-800 bg-slate-900/40">
+              <div className="w-9 h-9 rounded-lg bg-indigo-950/80 border border-indigo-800/60 text-indigo-400 flex items-center justify-center mb-3">
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="text-sm font-bold text-white mb-1">{title}</div>
+              <div className="text-xs text-slate-400 leading-relaxed">{text}</div>
+            </div>
+          ))}
+        </div>
+
+        <div id="panduan" className="space-y-3.5 max-w-4xl mx-auto">
           {ACCESS_GUIDES.map((item) => {
             const isOpen = openId === item.id;
             return (
-              <div
-                key={item.id}
-                className="rounded-xl border border-slate-800 bg-slate-900/40 overflow-hidden transition-colors"
-              >
+              <div key={item.id} className="rounded-xl border border-slate-800 bg-slate-900/40 overflow-hidden">
                 <button
-                  onClick={() => toggle(item.id)}
+                  onClick={() => setOpenId(isOpen ? null : item.id)}
                   className="w-full p-5 text-left flex items-center justify-between gap-4 hover:bg-slate-900/70 transition-colors focus:outline-none"
                   aria-expanded={isOpen}
                 >
-                  <div className="flex items-center gap-3">
-                    <BookOpen className="w-4 h-4 text-indigo-400 shrink-0" />
-                    <span className="text-sm font-semibold text-white">
-                      {item.title}
-                    </span>
-                  </div>
+                  <span className="text-sm font-semibold text-white">{item.title}</span>
                   <ChevronDown
-                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-white' : ''
-                    }`}
+                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-white' : ''}`}
                   />
                 </button>
-
                 {isOpen && (
                   <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/40">
                     {item.content}

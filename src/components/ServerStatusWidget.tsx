@@ -1,18 +1,22 @@
-import React, { useState } from 'react';
-import { SERVER_STATS } from '../data/serverFacilities.ts';
-import { Cpu, HardDrive, MemoryStick, Activity, Network, CheckCircle, RefreshCw } from 'lucide-react';
+import React from 'react';
+import { RefreshCw } from 'lucide-react';
+import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
+import { refreshServiceHealth, useServiceHealth } from '../hooks/useServiceHealth.ts';
+import { categoryIcon } from './serviceIcons.tsx';
+
+// Status asli dari /api/health: apakah tiap layanan merespons, kode HTTP, dan
+// waktu respons. Tidak ada angka CPU/RAM karena layanan berjalan di Vercel dan
+// Cloudflare, bukan di satu server yang bisa dipantau.
+
+function statusLabel(code: number | null) {
+  if (code === null) return 'tidak terjangkau';
+  if (code === 401 || code === 403 || (code >= 300 && code < 400)) return `HTTP ${code} · minta login`;
+  return `HTTP ${code}`;
+}
 
 export const ServerStatusWidget: React.FC = () => {
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [latencyMs, setLatencyMs] = useState(14);
-
-  const simulatePing = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setLatencyMs(Math.floor(10 + Math.random() * 8));
-      setIsRefreshing(false);
-    }, 500);
-  };
+  const { services, checkedAt, error, loading } = useServiceHealth();
+  const byId = new Map((services ?? []).map((s) => [s.id, s]));
 
   return (
     <section id="status-server" className="py-16 bg-slate-950/80 border-b border-slate-900">
@@ -20,132 +24,59 @@ export const ServerStatusWidget: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-1">
-              Telemetri &amp; Kesehatan Infrastruktur
+              Status Layanan
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Status Server Cloud Real-Time
+              Pemeriksaan Langsung
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Pemantauan beban perangkat keras dan ketersediaan layanan cloud secara transparan.
+              Setiap menit server halaman ini membuka alamat tiap layanan dan mencatat responsnya.
+              {checkedAt && ` Terakhir dicek ${new Date(checkedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.`}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={simulatePing}
-              disabled={isRefreshing}
-              className="px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-slate-900 border border-slate-800 rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-indigo-400' : ''}`} />
-              <span>Ping Server</span>
-            </button>
-            <div className="text-xs font-mono bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="text-slate-300">Latensi:</span>
-              <span className="text-emerald-400 font-bold tabular-nums">{latencyMs} ms</span>
-            </div>
-          </div>
+          <button
+            onClick={refreshServiceHealth}
+            disabled={loading}
+            className="self-start md:self-auto px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-slate-900 border border-slate-800 rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-400' : ''}`} />
+            <span>Periksa Ulang</span>
+          </button>
         </div>
 
-        {/* Telemetry Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* CPU Card */}
-          <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/40 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span className="flex items-center gap-1.5 font-medium text-slate-300">
-                  <Cpu className="w-4 h-4 text-indigo-400" />
-                  <span>Beban CPU</span>
-                </span>
-                <span className="font-mono text-emerald-400 font-bold">{SERVER_STATS.cpuLoad}%</span>
-              </div>
-              <div className="text-xl font-bold font-mono text-white mb-1 tabular-nums">
-                {SERVER_STATS.cpuCores}
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden my-3">
-                <div
-                  className="bg-indigo-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${SERVER_STATS.cpuLoad}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              Temperature: 42°C · Normal
-            </div>
-          </div>
+        {error && services === null && (
+          <p className="mb-4 text-xs text-amber-400">Status layanan gagal diperiksa. Coba periksa ulang.</p>
+        )}
 
-          {/* RAM Card */}
-          <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/40 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span className="flex items-center gap-1.5 font-medium text-slate-300">
-                  <MemoryStick className="w-4 h-4 text-cyan-400" />
-                  <span>Memori RAM ECC</span>
+        <div className="rounded-xl border border-slate-800 bg-slate-900/40 divide-y divide-slate-800">
+          {SERVER_FACILITIES.map((f) => {
+            const h = byId.get(f.id);
+            return (
+              <div key={f.id} className="flex items-center gap-4 px-5 py-4">
+                <span className="w-8 h-8 shrink-0 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center">
+                  {categoryIcon(f.category)}
                 </span>
-                <span className="font-mono text-cyan-400 font-bold">{SERVER_STATS.ramPercent}%</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-white truncate">{f.name}</div>
+                  <div className="text-[11px] font-mono text-slate-500 truncate">{f.portOrEndpoint}</div>
+                </div>
+                {h === undefined ? (
+                  <span className="text-xs font-mono text-slate-500">{error ? '—' : 'memeriksa…'}</span>
+                ) : (
+                  <div className="text-right shrink-0">
+                    <div className={`text-xs font-semibold flex items-center justify-end gap-1.5 ${h.up ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span className={`w-2 h-2 rounded-full ${h.up ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                      {h.up ? 'Berjalan' : 'Tidak merespons'}
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                      {statusLabel(h.status)} · {h.ms} ms
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="text-xl font-bold font-mono text-white mb-1 tabular-nums">
-                {SERVER_STATS.ramUsed} <span className="text-xs text-slate-400 font-normal">/ {SERVER_STATS.ramTotal}</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden my-3">
-                <div
-                  className="bg-cyan-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${SERVER_STATS.ramPercent}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              Tersisa: ~20.6 GB Tersedia
-            </div>
-          </div>
-
-          {/* NVMe Storage Card */}
-          <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/40 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span className="flex items-center gap-1.5 font-medium text-slate-300">
-                  <HardDrive className="w-4 h-4 text-emerald-400" />
-                  <span>Penyimpanan NVMe</span>
-                </span>
-                <span className="font-mono text-emerald-400 font-bold">{SERVER_STATS.storagePercent}%</span>
-              </div>
-              <div className="text-xl font-bold font-mono text-white mb-1 tabular-nums">
-                {SERVER_STATS.storageUsed} <span className="text-xs text-slate-400 font-normal">/ {SERVER_STATS.storageTotal}</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden my-3">
-                <div
-                  className="bg-emerald-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${SERVER_STATS.storagePercent}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              RAID 10 Mirror · Zero Data Loss
-            </div>
-          </div>
-
-          {/* Network & Uptime Card */}
-          <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/40 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span className="flex items-center gap-1.5 font-medium text-slate-300">
-                  <Network className="w-4 h-4 text-amber-400" />
-                  <span>Jaringan &amp; Port</span>
-                </span>
-                <span className="font-mono text-emerald-400 font-bold">{SERVER_STATS.uptimePercent}</span>
-              </div>
-              <div className="text-xl font-bold font-mono text-white mb-1 tabular-nums">
-                10 Gbps Port
-              </div>
-              <div className="flex items-center gap-2 text-xs text-slate-300 my-3">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>{SERVER_STATS.activeUsers} Akun Pengguna Aktif</span>
-              </div>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              Proteksi Firewall &amp; Anti-DDoS Aktif
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, ExternalLink, Copy, Check, ShieldCheck, Terminal, Globe, HardDrive, Database } from 'lucide-react';
+import { X, Copy, Check, ShieldCheck } from 'lucide-react';
 import { ServerFacility } from '../data/serverFacilities.ts';
 
 interface ServiceLaunchpadModalProps {
@@ -70,8 +70,8 @@ export const ServiceLaunchpadModal: React.FC<ServiceLaunchpadModalProps> = ({
           <div className="p-3.5 rounded-lg bg-indigo-950/40 border border-indigo-900/50 flex items-start gap-2.5 text-xs text-indigo-200">
             <ShieldCheck className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-white">Petunjuk Login: </span>
-              Gunakan username dan kata sandi yang telah Anda daftarkan di form pendaftaran frontpage ini untuk autentikasi SSO (Single Sign-On).
+              <span className="font-semibold text-white">Cara masuk: </span>
+              {facility.access}
             </div>
           </div>
         </div>
@@ -88,8 +88,7 @@ export const ServiceLaunchpadModal: React.FC<ServiceLaunchpadModalProps> = ({
             href={facility.loginUrlExample}
             className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow-md shadow-indigo-600/30 flex items-center gap-1.5 transition-all"
           >
-            <span>Kunjungi Halaman Layanan</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{facility.actionLabel}</span>
           </a>
         </div>
       </div>
