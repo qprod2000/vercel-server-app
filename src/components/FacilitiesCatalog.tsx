@@ -35,7 +35,7 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ onOpenLaun
               h === undefined
                 ? { text: error ? 'Tidak diketahui' : 'Memeriksa…', cls: 'text-slate-400 bg-slate-900 border-slate-700' }
                 : h.up
-                  ? { text: 'Berjalan', cls: 'text-emerald-400 bg-emerald-950/70 border-emerald-800/80' }
+                  ? { text: `Berjalan · ${h.ms} ms`, cls: 'text-emerald-400 bg-emerald-950/70 border-emerald-800/80' }
                   : { text: 'Tidak merespons', cls: 'text-rose-400 bg-rose-950/70 border-rose-800/80' };
             return (
               <div

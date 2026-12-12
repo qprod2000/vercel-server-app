@@ -1,8 +1,5 @@
 import React from 'react';
 import { ArrowRight, KeyRound } from 'lucide-react';
-import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
-import { useServiceHealth } from '../hooks/useServiceHealth.ts';
-import { categoryIcon } from './serviceIcons.tsx';
 
 interface HeroProps {
   onAccessClick: () => void;
@@ -10,9 +7,6 @@ interface HeroProps {
 }
 
 export const Hero: React.FC<HeroProps> = ({ onAccessClick, onExploreFacilities }) => {
-  const { services, error } = useServiceHealth();
-  const byId = new Map((services ?? []).map((s) => [s.id, s]));
-
   return (
     <section className="relative overflow-hidden pt-12 pb-16 md:pt-16 md:pb-24 border-b border-slate-900">
       <div
@@ -30,7 +24,7 @@ export const Hero: React.FC<HeroProps> = ({ onAccessClick, onExploreFacilities }
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-14">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
           <button
             onClick={onAccessClick}
             className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-98 rounded-lg shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2"
@@ -43,40 +37,9 @@ export const Hero: React.FC<HeroProps> = ({ onAccessClick, onExploreFacilities }
             onClick={onExploreFacilities}
             className="w-full sm:w-auto px-5 py-3.5 text-sm font-semibold text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded-lg transition-all flex items-center justify-center gap-2"
           >
-            <span>Detail Layanan</span>
+            <span>Lihat Layanan</span>
             <ArrowRight className="w-4 h-4 text-slate-400" />
           </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
-          {SERVER_FACILITIES.map((f) => {
-            const h = byId.get(f.id);
-            const status =
-              h === undefined
-                ? { text: error ? 'Status tidak diketahui' : 'Memeriksa…', cls: 'text-slate-500' }
-                : h.up
-                  ? { text: `Berjalan · ${h.ms} ms`, cls: 'text-emerald-400' }
-                  : { text: 'Tidak merespons', cls: 'text-rose-400' };
-            return (
-              <a
-                key={f.id}
-                href={f.loginUrlExample}
-                className="p-4 rounded-xl border border-slate-800/90 bg-slate-900/50 hover:border-slate-700 flex flex-col justify-between transition-colors"
-              >
-                <div>
-                  <div className="w-8 h-8 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center mb-3">
-                    {categoryIcon(f.category)}
-                  </div>
-                  <div className="text-sm font-bold text-white mb-1">{f.name}</div>
-                  <div className="text-xs text-slate-400 leading-relaxed">{f.shortDesc}</div>
-                </div>
-                <div className="text-[11px] font-mono mt-3 pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-                  <span className={`${status.cls} whitespace-nowrap`}>{status.text}</span>
-                  <span className="text-slate-500 truncate">{f.portOrEndpoint}</span>
-                </div>
-              </a>
-            );
-          })}
         </div>
       </div>
     </section>
