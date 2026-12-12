@@ -1,12 +1,13 @@
 name: Uptime
 
-# Cek layanan tiap ~5 menit (jadwal GitHub bisa terlambat beberapa menit)
-# dan simpan riwayat 24 jam ke branch `uptime-data` sebagai satu commit
-# (ditimpa tiap kali, jadi branch tidak membengkak). Dibaca oleh /api/uptime.
+# Jadwal GitHub sering terlambat atau dilewati, terutama yang tiap 5 menit.
+# Jadi workflow dijalankan tiap jam, dan di dalamnya mencatat tiap 5 menit
+# selama ~55 menit. Riwayat 24 jam disimpan ke branch `uptime-data` sebagai
+# satu commit (ditimpa tiap kali). Dibaca oleh /api/uptime.
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,7 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,23 +31,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Ambil riwayat lama
+      - name: Catat tiap 5 menit selama ~55 menit
         run: |
-          if git fetch --depth=1 origin uptime-data 2>/dev/null; then
-            git show FETCH_HEAD:uptime.json > /tmp/old.json || echo '{}' > /tmp/old.json
-          else
-            echo '{}' > /tmp/old.json
-          fi
-      - name: Cek layanan
-        run: |
-          mkdir -p /tmp/out
-          node scripts/uptime-record.ts /tmp/old.json /tmp/out/uptime.json
-      - name: Simpan ke branch uptime-data
-        run: |
-          cd /tmp/out
-          # vercel.json dibaca Vercel dari commit ini sendiri: matikan deploy branch data.
-          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
-          git init -q -b uptime-data
-          git add uptime.json vercel.json
-          git -c user.name="uptime-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Uptime $(date -u +%FT%TZ)"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" uptime-data
+          repo_url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for i in $(seq 1 12); do
+            started=$(date +%s)
+            # Riwayat lama selalu diambil ulang: bisa saja run lain baru menulis.
+            if git fetch -q --depth=1 origin uptime-data 2>/dev/null; then
+              git show FETCH_HEAD:uptime.json > /tmp/old.json 2>/dev/null || echo '{}' > /tmp/old.json
+            else
+              echo '{}' > /tmp/old.json
+            fi
+            rm -rf /tmp/out && mkdir -p /tmp/out
+            node scripts/uptime-record.ts /tmp/old.json /tmp/out/uptime.json
+            (
+              cd /tmp/out
+              # vercel.json dibaca Vercel dari commit ini sendiri: matikan deploy branch data.
+              echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+              git init -q -b uptime-data
+              git add uptime.json vercel.json
+              git -c user.name="uptime-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Uptime $(date -u +%FT%TZ)"
+              git push -q --force "$repo_url" uptime-data
+            ) || echo "gagal menyimpan, lanjut"
+            if [ "$i" -lt 12 ]; then
+              wait_s=$(( 300 - ($(date +%s) - started) ))
+              if [ "$wait_s" -gt 0 ]; then sleep "$wait_s"; fi
+            fi
+          done
