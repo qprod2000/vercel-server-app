@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { RefreshCw, PanelLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { HardDrive, RefreshCw, PanelLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
-import { categoryIcon } from './serviceIcons.tsx';
+import { serviceIcon } from './serviceIcons.tsx';
 import { UptimeCard } from './UptimeCard.tsx';
 import { Brand } from './Brand.tsx';
+import { EXPLORER_URL, StorageCard, storageTone, useStorage } from './StorageCard.tsx';
 import { refreshServiceHealth, useServiceHealth } from '../hooks/useServiceHealth.ts';
 import { formatPercent, uptimeTone, useUptime } from '../hooks/useUptime.ts';
 
@@ -28,6 +29,8 @@ interface ServicesSidebarProps {
 export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onToggle }) => {
   const { services: health, checkedAt, error, loading, upIds } = useServiceHealth();
   const { data: uptime } = useUptime();
+  const storage = useStorage();
+  const storagePct = storage && storage !== 'off' ? Math.min(100, (storage.usedBytes / storage.limitBytes) * 100) : null;
   const [mobileOpen, setMobileOpen] = useState(false);
   const load = refreshServiceHealth;
 
@@ -88,7 +91,7 @@ export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onT
             className="group flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/80 transition-colors"
           >
             <span className="relative w-8 h-8 shrink-0 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center">
-              {categoryIcon(f.category)}
+              {serviceIcon(f)}
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-950" />
             </span>
             <span className="min-w-0 flex-1">
@@ -101,6 +104,7 @@ export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onT
           </a>
         ))}
       </nav>
+      <StorageCard />
       <UptimeCard />
       </div>
     </div>
@@ -123,10 +127,23 @@ export const ServicesSidebar: React.FC<ServicesSidebarProps> = ({ collapsed, onT
           aria-label={f.name}
           className="relative w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-600 flex items-center justify-center"
         >
-          {categoryIcon(f.category)}
+          {serviceIcon(f)}
           <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-950" />
         </a>
       ))}
+      <a
+        href={EXPLORER_URL}
+        title={storagePct !== null ? `Penyimpanan ${storagePct.toFixed(1)}% terpakai · buka Explorer` : 'Penyimpanan · buka Explorer'}
+        aria-label="Penyimpanan, buka Explorer"
+        className="mt-2 w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-600 flex flex-col items-center justify-center gap-1"
+      >
+        <HardDrive className="w-3.5 h-3.5 text-slate-300" />
+        {storagePct !== null && (
+          <span className="w-5 h-1 rounded-full bg-slate-700 overflow-hidden">
+            <span className={`block h-full ${storageTone(storagePct)}`} style={{ width: `${Math.max(storagePct, 5)}%` }} />
+          </span>
+        )}
+      </a>
       {uptime && uptime.percent !== null && (
         <button
           type="button"

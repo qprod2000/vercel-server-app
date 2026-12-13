@@ -62,7 +62,7 @@ export default function App() {
 
       <div className={`flex-1 flex flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-72'}`}>
         <main className="flex-1">
-          <Hero onAccessClick={() => scrollTo('akses')} onExploreFacilities={() => scrollTo('fasilitas')} />
+          <Hero />
           <FacilitiesCatalog onOpenLaunchpad={setSelectedFacility} />
           <AccessGuideSection />
         </main>

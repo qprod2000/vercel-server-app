@@ -59,6 +59,20 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     actionLabel: 'Buka Emas Tracker',
     loginUrlExample: 'https://emas-tracker-app.vercel.app',
     access: 'Halaman harga dapat dibuka langsung tanpa login. Koreksi harga buyback hanya untuk admin.'
+  },
+  {
+    id: 'explorer',
+    category: 'storage',
+    name: 'Explorer (Penyimpanan)',
+    badge: 'Pengelola File Cloud',
+    shortDesc: 'Jelajah, unggah, unduh, dan kelola file di penyimpanan server, dengan tampilan seperti Windows Explorer.',
+    fullDesc: 'Pengelola file untuk penyimpanan Cloudflare R2 yang juga dipakai NAS Player. Jelajah folder, lihat ukuran dan tanggal file, unggah file langsung ke penyimpanan, unduh, buat folder, ganti nama, dan hapus. Kapasitas terpakai ditampilkan di kartu Penyimpanan pada sidebar halaman muka.',
+    specs: ['Jelajah folder & pencarian', 'Unggah langsung ke R2', 'Unduh, ganti nama, hapus', 'Cloudflare Access (OTP Email)'],
+    protocol: 'HTTPS',
+    portOrEndpoint: 'explorer.adua.my.id',
+    actionLabel: 'Buka Explorer',
+    loginUrlExample: 'https://explorer.adua.my.id',
+    access: 'Dilindungi Cloudflare Access. Masukkan email yang sudah didaftarkan admin, lalu ketik kode sekali pakai yang dikirim ke email tersebut.'
   }
 ];
 
@@ -66,7 +80,7 @@ export const ACCESS_GUIDES = [
   {
     id: 'get-access',
     title: 'Bagaimana cara mendapatkan akses?',
-    content: 'Tidak ada pendaftaran mandiri. AI Chat + Storyboard dan NAS Player hanya bisa dibuka oleh email yang sudah didaftarkan admin di Cloudflare Access. Hubungi admin dan sebutkan email yang ingin dipakai serta layanan yang dibutuhkan.'
+    content: 'Tidak ada pendaftaran mandiri. AI Chat + Storyboard, NAS Player, dan Explorer hanya bisa dibuka oleh email yang sudah didaftarkan admin di Cloudflare Access. Hubungi admin dan sebutkan email yang ingin dipakai serta layanan yang dibutuhkan.'
   },
   {
     id: 'login',

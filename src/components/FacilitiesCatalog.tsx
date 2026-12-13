@@ -2,7 +2,7 @@ import React from 'react';
 import { SERVER_FACILITIES, ServerFacility } from '../data/serverFacilities.ts';
 import { useServiceHealth } from '../hooks/useServiceHealth.ts';
 import { Check, Info } from 'lucide-react';
-import { categoryIcon } from './serviceIcons.tsx';
+import { serviceIcon } from './serviceIcons.tsx';
 
 interface FacilitiesCatalogProps {
   onOpenLaunchpad: (facility: ServerFacility) => void;
@@ -28,7 +28,7 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ onOpenLaun
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {SERVER_FACILITIES.map((facility) => {
             const h = byId.get(facility.id);
             const badge =
@@ -45,7 +45,7 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ onOpenLaun
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 group-hover:border-indigo-500/40 transition-colors">
-                      {categoryIcon(facility.category)}
+                      {serviceIcon(facility)}
                     </div>
                     <span className={`text-[11px] font-mono border px-2 py-0.5 rounded ${badge.cls}`}>{badge.text}</span>
                   </div>
