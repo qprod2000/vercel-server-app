@@ -69,9 +69,9 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     fullDesc: 'Pengelola file untuk penyimpanan Cloudflare R2 yang juga dipakai NAS Player. Jelajah folder, lihat ukuran dan tanggal file, unggah file langsung ke penyimpanan, unduh, buat folder, ganti nama, dan hapus. Kapasitas terpakai ditampilkan di kartu Penyimpanan pada sidebar halaman muka.',
     specs: ['Jelajah folder & pencarian', 'Unggah langsung ke R2', 'Unduh, ganti nama, hapus', 'Cloudflare Access (OTP Email)'],
     protocol: 'HTTPS',
-    portOrEndpoint: 'explorer.adua.my.id',
+    portOrEndpoint: 'file-explorer.adua.my.id',
     actionLabel: 'Buka Explorer',
-    loginUrlExample: 'https://explorer.adua.my.id',
+    loginUrlExample: 'https://file-explorer.adua.my.id',
     access: 'Dilindungi Cloudflare Access. Masukkan email yang sudah didaftarkan admin, lalu ketik kode sekali pakai yang dikirim ke email tersebut.'
   }
 ];

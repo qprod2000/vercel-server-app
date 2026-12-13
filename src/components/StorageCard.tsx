@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { HardDrive, ChevronRight } from 'lucide-react';
 
 // Kartu "Penyimpanan" di sidebar (di atas Uptime 24 jam). Klik membuka
-// Explorer (explorer.adua.my.id) untuk menjelajah dan mengelola file.
+// Explorer (file-explorer.adua.my.id) untuk menjelajah dan mengelola file.
 
-export const EXPLORER_URL = 'https://explorer.adua.my.id';
+export const EXPLORER_URL = 'https://file-explorer.adua.my.id';
 
 type Storage = { usedBytes: number; files: number; limitBytes: number };
 
