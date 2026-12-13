@@ -12,12 +12,21 @@ export type StorageSummary = { usedBytes: number; files: number; limitBytes: num
 const env = (k: string) => (process.env[k] ?? '').trim();
 
 export async function storageSummary(): Promise<StorageSummary | 'not_configured' | 'r2_failed'> {
-  const endpoint = env('R2_ENDPOINT').replace(/\/+$/, '');
+  // Terima juga endpoint tanpa "https://" dan buang nama bucket bila ikut tersalin.
+  let endpoint = env('R2_ENDPOINT').replace(/\/+$/, '');
+  if (endpoint && !/^https?:\/\//i.test(endpoint)) endpoint = `https://${endpoint}`;
   const bucket = env('R2_BUCKET');
   const accessKeyId = env('R2_ACCESS_KEY_ID');
   const secretAccessKey = env('R2_SECRET_ACCESS_KEY');
   const limitGb = Number(env('STORAGE_LIMIT_GB')) || 10;
   if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return 'not_configured';
+  try {
+    const u = new URL(endpoint);
+    endpoint = u.origin;
+  } catch {
+    console.error('storage summary failed: R2_ENDPOINT bukan URL yang valid (contoh: https://<account-id>.r2.cloudflarestorage.com)');
+    return 'r2_failed';
+  }
 
   const r2 = new AwsClient({ accessKeyId, secretAccessKey, service: 's3', region: 'auto' });
   let used = 0;
