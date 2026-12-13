@@ -39,7 +39,10 @@ export async function storageSummary(): Promise<StorageSummary | 'not_configured
       url.searchParams.set('max-keys', '1000');
       if (token) url.searchParams.set('continuation-token', token);
       const res = await r2.fetch(url.toString(), { signal: AbortSignal.timeout(8000) });
-      if (!res.ok) throw new Error(`R2 ${res.status}`);
+      if (!res.ok) {
+        const code = (await res.text()).match(/<Code>([^<]+)<\/Code>/)?.[1] ?? '';
+        throw new Error(`R2 ${res.status} ${code} (bucket "${bucket}")`);
+      }
       const xml = await res.text();
       for (const m of xml.matchAll(/<Key>([^<]*)<\/Key>\s*(?:<[^>]+>[^<]*<\/[^>]+>\s*)*?<Size>(\d+)<\/Size>/g)) {
         // Penanda folder (kunci berakhiran "/") tidak dihitung sebagai file.
