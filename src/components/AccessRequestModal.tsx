@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Loader2, Send, X } from 'lucide-react';
 
-// Formulir pendaftaran akses. Permintaan dikirim ke /api/minta-akses dan
-// disimpan untuk admin; akses diberikan setelah admin menambahkan email ke
-// Cloudflare Access.
+// Formulir pendaftaran akses. Permintaan dikirim ke /api/minta-akses, disimpan
+// di database member, dan admin menerima email untuk menyetujui atau menolak.
+// Pemohon diberi tahu lewat email setelah ada keputusan.
 
 const OPTIONS = [
   { id: 'ai-chat', label: 'AI Chat + Storyboard' },
@@ -27,6 +27,7 @@ export const AccessRequestModal: React.FC<{ isOpen: boolean; onClose: () => void
   const [note, setNote] = useState('');
   const [website, setWebsite] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [result, setResult] = useState<'pending' | 'approved'>('pending');
   const [error, setError] = useState<string | null>(null);
   const first = useRef<HTMLInputElement>(null);
   const edit = <T,>(set: (v: T) => void) => (v: T) => {
@@ -60,8 +61,11 @@ export const AccessRequestModal: React.FC<{ isOpen: boolean; onClose: () => void
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name, email, services, note, website }),
       });
-      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; field?: string };
-      if (r.ok && d.ok) return setStatus('sent');
+      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; status?: string; error?: string; field?: string };
+      if (r.ok && d.ok) {
+        setResult(d.status === 'approved' ? 'approved' : 'pending');
+        return setStatus('sent');
+      }
       setError(ERRORS[d.field ?? ''] ?? ERRORS[d.error ?? ''] ?? 'Permintaan belum terkirim. Coba lagi sebentar lagi.');
     } catch {
       setError('Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.');
@@ -99,8 +103,17 @@ export const AccessRequestModal: React.FC<{ isOpen: boolean; onClose: () => void
             <div className="flex items-start gap-3 p-4 rounded-xl border border-emerald-500/30 bg-emerald-950/30">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
               <div className="text-sm text-slate-200 leading-relaxed">
-                Permintaan terkirim. Setelah admin menyetujui email <span className="font-semibold text-white break-all">{email.trim()}</span>,
-                klik <span className="font-semibold">Masuk ke CloudHub</span> dan masukkan kode yang dikirim ke email itu.
+                {result === 'approved' ? (
+                  <>
+                    Email <span className="font-semibold text-white break-all">{email.trim()}</span> sudah punya akses. Klik{' '}
+                    <span className="font-semibold">Masuk ke CloudHub</span> dan masukkan kode yang dikirim ke email itu.
+                  </>
+                ) : (
+                  <>
+                    Permintaan terkirim dan admin sudah diberi tahu. Kami akan mengirim email ke{' '}
+                    <span className="font-semibold text-white break-all">{email.trim()}</span> begitu permintaan Anda disetujui.
+                  </>
+                )}
               </div>
             </div>
             <button onClick={onClose} className="w-full px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-white">
@@ -110,7 +123,7 @@ export const AccessRequestModal: React.FC<{ isOpen: boolean; onClose: () => void
         ) : (
           <form onSubmit={submit} noValidate className="space-y-3.5">
             <p className="text-xs text-slate-400 leading-relaxed">
-              Tidak ada kata sandi. Admin mendaftarkan email Anda, lalu Anda masuk dengan kode sekali pakai yang dikirim ke email.
+              Admin akan meninjau permintaan Anda. Setelah disetujui, Anda masuk dengan kode sekali pakai yang dikirim ke email, tanpa kata sandi.
             </p>
             <label className="block">
               <span className="block text-xs font-semibold text-slate-300 mb-1">Nama</span>

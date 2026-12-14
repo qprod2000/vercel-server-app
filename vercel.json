@@ -5,7 +5,17 @@
     }
   },
   "rewrites": [
-    { "source": "/masuk", "destination": "/api/masuk" },
-    { "source": "/masuk/me", "destination": "/api/me" }
+    {
+      "source": "/masuk",
+      "destination": "/api/masuk"
+    },
+    {
+      "source": "/masuk/me",
+      "destination": "/api/me"
+    },
+    {
+      "source": "/keputusan",
+      "destination": "/api/keputusan"
+    }
   ]
 }
