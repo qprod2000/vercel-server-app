@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Brand } from './components/Brand.tsx';
 import { Hero } from './components/Hero.tsx';
 import { FacilitiesCatalog } from './components/FacilitiesCatalog.tsx';
-import { AccessGuideSection } from './components/AccessGuideSection.tsx';
+import { AccessRequestModal } from './components/AccessRequestModal.tsx';
 import { Footer } from './components/Footer.tsx';
 import { ServicesSidebar } from './components/ServicesSidebar.tsx';
 import { ServiceLaunchpadModal } from './components/ServiceLaunchpadModal.tsx';
@@ -20,6 +20,18 @@ const SIDEBAR_KEY = 'cloudhub:sidebar-collapsed';
 export default function App() {
   const session = useSession();
   const [selectedFacility, setSelectedFacility] = useState<ServerFacility | null>(null);
+  // Formulir minta akses; bisa juga dibuka lewat tautan #minta-akses.
+  const [requestOpen, setRequestOpen] = useState(() => location.hash === '#minta-akses');
+  const openRequest = useCallback(() => setRequestOpen(true), []);
+  const closeRequest = useCallback(() => {
+    setRequestOpen(false);
+    if (location.hash === '#minta-akses') history.replaceState(null, '', location.pathname + location.search);
+  }, []);
+  useEffect(() => {
+    const onHash = () => location.hash === '#minta-akses' && setRequestOpen(true);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   // Sidebar desktop dilipat/dibuka; pilihan disimpan di browser.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -55,12 +67,13 @@ export default function App() {
 
       <div className={`flex-1 flex flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-72'}`}>
         <main className="flex-1">
-          <Hero session={session} />
+          <Hero session={session} onRequestAccess={openRequest} />
           <FacilitiesCatalog onOpenLaunchpad={setSelectedFacility} />
-          <AccessGuideSection />
         </main>
-        <Footer />
+        <Footer onRequestAccess={openRequest} />
       </div>
+
+      <AccessRequestModal isOpen={requestOpen} onClose={closeRequest} />
 
       <ServiceLaunchpadModal
         isOpen={selectedFacility !== null}

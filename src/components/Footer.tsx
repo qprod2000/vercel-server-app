@@ -3,7 +3,7 @@ import { Server } from 'lucide-react';
 import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
 import { useServiceHealth } from '../hooks/useServiceHealth.ts';
 
-export const Footer: React.FC = () => {
+export const Footer: React.FC<{ onRequestAccess: () => void }> = ({ onRequestAccess }) => {
   const { upIds } = useServiceHealth();
 
   return (
@@ -47,7 +47,9 @@ export const Footer: React.FC = () => {
             <div className="text-xs font-semibold text-slate-200 uppercase tracking-wider mb-3">Bantuan</div>
             <ul className="space-y-2 text-xs">
               <li>
-                <a href="#akses" className="hover:text-white transition-colors">Cara mendapatkan akses</a>
+                <button type="button" onClick={onRequestAccess} className="hover:text-white transition-colors">
+                  Minta akses
+                </button>
               </li>
             </ul>
           </div>

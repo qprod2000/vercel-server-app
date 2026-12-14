@@ -75,26 +75,3 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     access: 'Dilindungi Cloudflare Access. Masukkan email yang sudah didaftarkan admin, lalu ketik kode sekali pakai yang dikirim ke email tersebut.'
   }
 ];
-
-export const ACCESS_GUIDES = [
-  {
-    id: 'get-access',
-    title: 'Bagaimana cara mendapatkan akses?',
-    content: 'Tidak ada pendaftaran mandiri. AI Chat + Storyboard, NAS Player, dan Explorer hanya bisa dibuka oleh email yang sudah didaftarkan admin di Cloudflare Access. Hubungi admin dan sebutkan email yang ingin dipakai serta layanan yang dibutuhkan.'
-  },
-  {
-    id: 'login',
-    title: 'Bagaimana cara masuk?',
-    content: 'Buka alamat layanan (misalnya aichat.adua.my.id). Cloudflare akan menampilkan halaman login: masukkan email Anda, buka kotak masuk, lalu ketik kode sekali pakai yang dikirim. Tidak ada kata sandi. Sesi login berlaku beberapa waktu; setelah habis, ulangi langkah yang sama.'
-  },
-  {
-    id: 'quota',
-    title: 'Apakah ada batas pemakaian AI Chat?',
-    content: 'Ada. Setiap pengguna punya kuota token harian yang berlaku untuk chat, Proyek, dan Storyboard sekaligus, serta batas jumlah permintaan per menit. Kuota direset setiap hari.'
-  },
-  {
-    id: 'status',
-    title: 'Dari mana status dan angka uptime di halaman ini?',
-    content: 'Status diperiksa langsung: server halaman ini membuka alamat setiap layanan dan mencatat apakah layanan merespons beserta waktu responsnya. Pemeriksaan diulang setiap menit. Uptime 24 jam dihitung dari cek otomatis tiap sekitar 5 menit yang dicatat terpisah.'
-  }
-];
