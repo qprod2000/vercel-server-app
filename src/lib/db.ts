@@ -15,7 +15,7 @@ export function dbConfigured(): boolean {
 export async function db(): Promise<postgres.Sql> {
   if (!client) {
     // prepare:false agar aman lewat connection pooler Neon (pgbouncer).
-    client = postgres((process.env.DATABASE_URL ?? '').trim(), { max: 1, prepare: false, idle_timeout: 20, connect_timeout: 10 });
+    client = postgres((process.env.DATABASE_URL ?? '').trim(), { max: 1, prepare: false, idle_timeout: 20, connect_timeout: 10, onnotice: () => {} });
   }
   if (!ready) {
     const sql = client;
