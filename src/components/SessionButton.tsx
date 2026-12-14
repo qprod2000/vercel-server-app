@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LayoutGrid, LogIn, LogOut, UserRound } from 'lucide-react';
-import { APP_LAUNCHER_URL, LOGIN_URL, LOGOUT_URL, type Session } from '../hooks/useSession.ts';
+import { ChevronDown, LayoutGrid, Loader2, LogOut, UserRound } from 'lucide-react';
+import { APP_LAUNCHER_URL, logout, type Session } from '../hooks/useSession.ts';
 
-// Tombol Masuk di kanan atas halaman muka. Setelah masuk: chip email dengan
-// menu Keluar. Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
+// Kanan atas halaman muka, hanya setelah masuk: chip email dengan menu
+// Semua aplikasi dan Keluar (sebelum masuk, tombol Masuk ada di hero). Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
 // berlaku untuk semua layanan CloudHub.
 
 const NOTICE: Record<string, string> = {
@@ -14,6 +14,7 @@ const NOTICE: Record<string, string> = {
 export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   // Pesan dari /masuk (lewat #hash), lalu hash dibersihkan.
@@ -51,18 +52,7 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
           <span className="hidden sm:inline truncate">{session.email}</span>
           <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         </button>
-      ) : (
-        <a
-          href={LOGIN_URL}
-          aria-disabled={session.state === 'loading'}
-          className={`${btn} text-slate-100 bg-slate-900/90 border border-slate-700 hover:border-indigo-400 hover:text-white backdrop-blur ${
-            session.state === 'loading' ? 'opacity-60' : ''
-          }`}
-        >
-          <LogIn className="w-3.5 h-3.5" />
-          <span>Masuk</span>
-        </a>
-      )}
+      ) : null}
 
       {open && session.state === 'in' && (
         <div className="fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-64 p-3 rounded-xl border border-slate-800 bg-slate-900 shadow-xl text-xs">
@@ -77,12 +67,18 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
           >
             <LayoutGrid className="w-3.5 h-3.5" /> Semua aplikasi
           </a>
-          <a
-            href={LOGOUT_URL}
-            className="mt-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-rose-400/60 hover:text-rose-300"
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={() => {
+              setLeaving(true);
+              void logout();
+            }}
+            className="mt-2 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-rose-400/60 hover:text-rose-300 disabled:opacity-60"
           >
-            <LogOut className="w-3.5 h-3.5" /> Keluar
-          </a>
+            {leaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
+            {leaving ? 'Keluar…' : 'Keluar'}
+          </button>
         </div>
       )}
 
