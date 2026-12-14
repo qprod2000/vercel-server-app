@@ -2,13 +2,13 @@
 // GET hanya menampilkan konfirmasi (pemindai tautan di email tidak boleh ikut
 // menyetujui); keputusan baru dijalankan saat admin menekan tombol (POST).
 //
-// Setujui: status member jadi approved, email ditambahkan ke Access Group
+// Setujui: status member jadi approved, email ditambahkan ke policy Cloudflare Access
 // Cloudflare, lalu pemohon dikirimi email bahwa aksesnya aktif.
 // Tolak: status jadi rejected dan pemohon dikirimi pemberitahuan.
 
 import { verifyDecision, type Decision } from '../src/lib/decisionLink.ts';
 import { getMember, setDecision, setSync, SERVICE_LABELS, type Member } from '../src/lib/members.ts';
-import { accessSyncConfigured, addEmailToAccessGroup } from '../src/lib/cfAccess.ts';
+import { accessSyncConfigured, addEmailToAccess } from '../src/lib/cfAccess.ts';
 import { button, esc, layout, sendMail } from '../src/lib/mail.ts';
 
 const page = (title: string, body: string, status = 200) =>
@@ -85,7 +85,7 @@ export async function GET(req: Request): Promise<Response> {
     if (m.status === 'approved' && m.access_synced)
       return page('Sudah disetujui', `${details(m)}<p class="good">Akses ${esc(m.email)} sudah aktif.</p>`);
     if (!approve && m.status === 'approved')
-      return page('Sudah disetujui', `${details(m)}<p class="note">Permintaan ini sudah disetujui sebelumnya. Untuk mencabut akses, hapus email dari Access Group di Cloudflare.</p>`);
+      return page('Sudah disetujui', `${details(m)}<p class="note">Permintaan ini sudah disetujui sebelumnya. Untuk mencabut akses, hapus email dari policy Masuk di Cloudflare Access.</p>`);
     if (!approve && m.status === 'rejected') return page('Sudah ditolak', details(m));
 
     const retry = approve && m.status === 'approved' && !m.access_synced;
@@ -157,7 +157,7 @@ export async function POST(req: Request): Promise<Response> {
     if (m.status !== 'approved') m = await setDecision(m.id, 'approved');
 
     if (!accessSyncConfigured()) {
-      await setSync(m.id, false, 'Sinkron Cloudflare belum dikonfigurasi (CF_API_TOKEN, CF_ACCOUNT_ID, CF_ACCESS_GROUP_ID)');
+      await setSync(m.id, false, 'Sinkron Cloudflare belum dikonfigurasi (CF_API_TOKEN, CF_ACCOUNT_ID, CF_ACCESS_POLICY_ID)');
       return page(
         'Disetujui, akses belum aktif',
         `${details(m)}<p class="bad">Email belum bisa ditambahkan ke Cloudflare Access otomatis karena env Cloudflare belum diisi.</p>
@@ -165,10 +165,10 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
     try {
-      await addEmailToAccessGroup(m.email);
+      await addEmailToAccess(m.email);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      console.error('keputusan: tambah ke Access Group gagal:', msg);
+      console.error('keputusan: tambah ke Cloudflare Access gagal:', msg);
       await setSync(m.id, false, msg.slice(0, 300));
       return page(
         'Disetujui, akses belum aktif',
