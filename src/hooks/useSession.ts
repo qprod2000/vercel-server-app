@@ -27,3 +27,5 @@ export function useSession(): Session {
 export const LOGIN_URL = '/masuk';
 // Mengakhiri sesi Cloudflare Access (berlaku untuk semua layanan CloudHub).
 export const LOGOUT_URL = '/cdn-cgi/access/logout';
+// Halaman App Launcher Cloudflare Access: daftar semua aplikasi yang boleh dibuka.
+export const APP_LAUNCHER_URL = 'https://aduaaithanaya.cloudflareaccess.com';

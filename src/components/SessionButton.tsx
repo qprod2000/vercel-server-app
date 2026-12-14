@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogIn, LogOut, UserRound } from 'lucide-react';
-import { LOGIN_URL, LOGOUT_URL, type Session } from '../hooks/useSession.ts';
+import { ChevronDown, LayoutGrid, LogIn, LogOut, UserRound } from 'lucide-react';
+import { APP_LAUNCHER_URL, LOGIN_URL, LOGOUT_URL, type Session } from '../hooks/useSession.ts';
 
 // Tombol Masuk di kanan atas halaman muka. Setelah masuk: chip email dengan
 // menu Keluar. Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
@@ -72,8 +72,14 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
             Sesi ini berlaku untuk semua layanan CloudHub, jadi AI Chat, NAS Player, dan Explorer terbuka tanpa login ulang.
           </div>
           <a
+            href={APP_LAUNCHER_URL}
+            className="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-indigo-400/60 hover:text-indigo-200"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" /> Semua aplikasi
+          </a>
+          <a
             href={LOGOUT_URL}
-            className="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-rose-400/60 hover:text-rose-300"
+            className="mt-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-rose-400/60 hover:text-rose-300"
           >
             <LogOut className="w-3.5 h-3.5" /> Keluar
           </a>
