@@ -7,11 +7,10 @@
 // ukuran dibatasi, kolom jebakan bot, batas per IP, dan batas permintaan menunggu.
 
 import { dbConfigured } from '../src/lib/db.ts';
-import { pendingCount, requestAccess, SERVICE_LABELS, type Member } from '../src/lib/members.ts';
+import { onlyServices, pendingCount, requestAccess, serviceNames, type Member } from '../src/lib/members.ts';
 import { adminEmail, button, esc, layout, mailConfigured, sendMail } from '../src/lib/mail.ts';
 import { signDecision } from '../src/lib/decisionLink.ts';
 
-const SERVICES = ['ai-chat', 'nas-player', 'explorer'] as const;
 const MAX_PENDING = 200;
 const PER_IP_WINDOW_MS = 60 * 60 * 1000;
 const PER_IP_MAX = 5;
@@ -32,7 +31,7 @@ async function notifyAdmin(m: Member, origin: string): Promise<void> {
   };
   const yes = await link('approve');
   const no = await link('reject');
-  const services = m.services.map((s) => SERVICE_LABELS[s] ?? s).join(', ');
+  const services = serviceNames(m.services);
   const rows = [
     ['Nama', m.name],
     ['Email', m.email],
@@ -50,7 +49,7 @@ async function notifyAdmin(m: Member, origin: string): Promise<void> {
     `Ada pengguna yang meminta akses ke <b>server.adua.my.id</b>.
      <table cellpadding="0" cellspacing="0" style="margin:14px 0 18px;font-size:14px">${rows}</table>
      ${button(yes, 'Setujui akses', '#059669')} ${button(no, 'Tolak', '#be123c')}
-     <p style="margin-top:18px;font-size:12px;color:#64748b">Tombol membuka halaman konfirmasi di server.adua.my.id. Tautan berlaku 14 hari.</p>`,
+     <p style="margin-top:18px;font-size:12px;color:#64748b">Tombol membuka halaman konfirmasi; di sana Anda bisa memilih layanan yang diberikan. Semua member juga bisa dikelola di ${esc(origin)}/masuk/admin. Tautan berlaku 14 hari.</p>`,
   );
   const text = `Permintaan akses baru ke server.adua.my.id\n\nNama: ${m.name}\nEmail: ${m.email}\nLayanan: ${services}\nKeperluan: ${m.note || '-'}\n\nSetujui: ${yes}\nTolak: ${no}\n`;
   await sendMail(adminEmail(), `Permintaan akses CloudHub: ${m.name} (${m.email})`, html, text, m.email);
@@ -79,9 +78,7 @@ export async function POST(req: Request): Promise<Response> {
   const name = clean(body.name, 80);
   const email = clean(body.email, 120).toLowerCase();
   const note = clean(body.note, 500);
-  const services = Array.isArray(body.services)
-    ? SERVICES.filter((s) => (body.services as unknown[]).includes(s))
-    : [];
+  const services = Array.isArray(body.services) ? onlyServices(body.services as unknown[]) : [];
   if (name.length < 2) return json({ error: 'invalid', field: 'name' }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'invalid', field: 'email' }, 400);
   if (services.length === 0) return json({ error: 'invalid', field: 'services' }, 400);

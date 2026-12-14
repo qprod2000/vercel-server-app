@@ -1,13 +1,26 @@
-// Data member CloudHub: permintaan akses dan keputusan admin.
+// Data member CloudHub: permintaan akses, layanan yang diberikan, dan keputusan admin.
 
 import { db } from './db.ts';
 
-export type MemberStatus = 'pending' | 'approved' | 'rejected';
+export const SERVICES = ['ai-chat', 'nas-player', 'explorer'] as const;
+export type ServiceId = (typeof SERVICES)[number];
+
+export const SERVICE_LABELS: Record<string, string> = {
+  'ai-chat': 'AI Chat + Storyboard',
+  'nas-player': 'NAS Player (Musik Cloud)',
+  explorer: 'Explorer (Penyimpanan)',
+};
+
+export const onlyServices = (v: unknown[]): ServiceId[] => SERVICES.filter((s) => v.includes(s));
+export const serviceNames = (ids: string[]) => ids.map((s) => SERVICE_LABELS[s] ?? s).join(', ');
+
+export type MemberStatus = 'pending' | 'approved' | 'rejected' | 'revoked';
 export type Member = {
   id: string;
   name: string;
   email: string;
   services: string[];
+  granted: string[];
   note: string;
   status: MemberStatus;
   country: string | null;
@@ -15,12 +28,7 @@ export type Member = {
   decided_at: Date | null;
   access_synced: boolean;
   last_error: string | null;
-};
-
-export const SERVICE_LABELS: Record<string, string> = {
-  'ai-chat': 'AI Chat + Storyboard',
-  'nas-player': 'NAS Player (Musik Cloud)',
-  explorer: 'Explorer (Penyimpanan)',
+  notified_at: Date | null;
 };
 
 export async function pendingCount(): Promise<number> {
@@ -29,12 +37,19 @@ export async function pendingCount(): Promise<number> {
   return r.n;
 }
 
+export async function listMembers(): Promise<Member[]> {
+  const sql = await db();
+  return sql<Member[]>`
+    select * from cloudhub_members
+    order by case status when 'pending' then 0 when 'approved' then 1 else 2 end, requested_at desc`;
+}
+
 export type RequestResult =
   | { kind: 'created' | 'renewed'; member: Member }
   | { kind: 'already_pending' | 'already_approved'; member: Member };
 
-// Email sama tidak membuat baris baru. Permintaan yang pernah ditolak boleh
-// diajukan ulang (kembali menunggu keputusan).
+// Email sama tidak membuat baris baru. Permintaan yang pernah ditolak atau
+// dicabut boleh diajukan ulang (kembali menunggu keputusan).
 export async function requestAccess(input: {
   name: string;
   email: string;
@@ -50,7 +65,7 @@ export async function requestAccess(input: {
     const [m] = await sql<Member[]>`
       update cloudhub_members set
         name = ${input.name}, services = ${input.services}, note = ${input.note}, country = ${input.country},
-        status = 'pending', requested_at = now(), decided_at = null, access_synced = false, last_error = null
+        status = 'pending', requested_at = now(), decided_at = null, last_error = null, notified_at = null
       where id = ${existing.id} returning *`;
     return { kind: 'renewed', member: m };
   }
@@ -68,15 +83,24 @@ export async function getMember(id: string): Promise<Member | null> {
   return m ?? null;
 }
 
-export async function setDecision(id: string, status: 'approved' | 'rejected'): Promise<Member> {
+export async function setStatus(id: string, status: MemberStatus, granted?: string[]): Promise<Member> {
   const sql = await db();
-  const [m] = await sql<Member[]>`
-    update cloudhub_members set status = ${status}, decided_at = now()
-    where id = ${id} returning *`;
+  const [m] = granted
+    ? await sql<Member[]>`
+        update cloudhub_members set status = ${status}, granted = ${granted}, decided_at = now(), access_synced = false
+        where id = ${id} returning *`
+    : await sql<Member[]>`
+        update cloudhub_members set status = ${status}, decided_at = now(), access_synced = false, notified_at = null
+        where id = ${id} returning *`;
   return m;
 }
 
 export async function setSync(id: string, synced: boolean, error: string | null): Promise<void> {
   const sql = await db();
   await sql`update cloudhub_members set access_synced = ${synced}, last_error = ${error} where id = ${id}`;
+}
+
+export async function markNotified(id: string): Promise<void> {
+  const sql = await db();
+  await sql`update cloudhub_members set notified_at = now() where id = ${id}`;
 }

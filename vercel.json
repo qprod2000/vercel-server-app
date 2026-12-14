@@ -6,6 +6,10 @@
   },
   "rewrites": [
     {
+      "source": "/masuk/admin",
+      "destination": "/api/admin"
+    },
+    {
       "source": "/masuk",
       "destination": "/api/masuk"
     },

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LayoutGrid, Loader2, LogOut, UserRound } from 'lucide-react';
-import { APP_LAUNCHER_URL, logout, type Session } from '../hooks/useSession.ts';
+import { ChevronDown, LayoutGrid, Loader2, LogOut, UserRound, Users } from 'lucide-react';
+import { ADMIN_URL, APP_LAUNCHER_URL, logout, type Session } from '../hooks/useSession.ts';
 
 // Kanan atas halaman muka, hanya setelah masuk: chip email dengan menu
 // Semua aplikasi dan Keluar (sebelum masuk, tombol Masuk ada di hero). Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
@@ -61,9 +61,17 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
           <div className="mt-2 text-[11px] text-slate-500 leading-relaxed">
             Sesi ini berlaku untuk semua layanan CloudHub, jadi AI Chat, NAS Player, dan Explorer terbuka tanpa login ulang.
           </div>
+          {session.admin && (
+            <a
+              href={ADMIN_URL}
+              className="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-indigo-500/50 bg-indigo-600/15 text-indigo-100 hover:border-indigo-400"
+            >
+              <Users className="w-3.5 h-3.5" /> Kelola member
+            </a>
+          )}
           <a
             href={APP_LAUNCHER_URL}
-            className="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-indigo-400/60 hover:text-indigo-200"
+            className={`${session.admin ? 'mt-2' : 'mt-3'} flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-indigo-400/60 hover:text-indigo-200`}
           >
             <LayoutGrid className="w-3.5 h-3.5" /> Semua aplikasi
           </a>

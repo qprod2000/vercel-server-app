@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 // Status login CloudHub dari /masuk/me. Tanpa sesi, Cloudflare Access membalas
 // dengan pengalihan ke halaman login: itu berarti "belum masuk".
 
-export type Session = { state: 'loading' } | { state: 'out' } | { state: 'in'; email: string };
+export type Session = { state: 'loading' } | { state: 'out' } | { state: 'in'; email: string; admin: boolean };
 
 export function useSession(): Session {
   const [s, setS] = useState<Session>({ state: 'loading' });
@@ -12,8 +12,8 @@ export function useSession(): Session {
     fetch('/masuk/me', { redirect: 'manual', cache: 'no-store', credentials: 'same-origin' })
       .then(async (r) => {
         if (r.type === 'opaqueredirect' || !r.ok) return { state: 'out' } as const;
-        const d = (await r.json()) as { email?: string };
-        return d.email ? ({ state: 'in', email: d.email } as const) : ({ state: 'out' } as const);
+        const d = (await r.json()) as { email?: string; admin?: boolean };
+        return d.email ? ({ state: 'in', email: d.email, admin: !!d.admin } as const) : ({ state: 'out' } as const);
       })
       .catch(() => ({ state: 'out' }) as const)
       .then((v) => alive && setS(v));
@@ -25,6 +25,8 @@ export function useSession(): Session {
 }
 
 export const LOGIN_URL = '/masuk';
+// Halaman admin member (khusus ADMIN_EMAIL).
+export const ADMIN_URL = '/masuk/admin';
 // Mengakhiri sesi Cloudflare Access (berlaku untuk semua layanan CloudHub).
 export const LOGOUT_URL = '/cdn-cgi/access/logout';
 

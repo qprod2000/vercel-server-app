@@ -35,6 +35,12 @@ export async function db(): Promise<postgres.Sql> {
           access_synced boolean not null default false,
           last_error    text
         )`;
+      // Akses per layanan: layanan yang diberikan admin (bisa beda dari yang diminta).
+      await sql`alter table cloudhub_members add column if not exists granted text[] not null default '{}'`;
+      // Status divalidasi di kode (pending, approved, rejected, revoked).
+      await sql`alter table cloudhub_members drop constraint if exists cloudhub_members_status_check`;
+      await sql`alter table cloudhub_members add column if not exists notified_at timestamptz`;
+      await sql`update cloudhub_members set granted = services where status = 'approved' and cardinality(granted) = 0`;
     })().catch((e) => {
       ready = null;
       throw e;
