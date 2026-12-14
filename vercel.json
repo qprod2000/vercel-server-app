@@ -3,5 +3,9 @@
     "deploymentEnabled": {
       "uptime-data": false
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/masuk", "destination": "/api/masuk" },
+    { "source": "/masuk/me", "destination": "/api/me" }
+  ]
 }

@@ -13,10 +13,13 @@ import { Footer } from './components/Footer.tsx';
 import { ServicesSidebar } from './components/ServicesSidebar.tsx';
 import { ServiceLaunchpadModal } from './components/ServiceLaunchpadModal.tsx';
 import { ServerFacility } from './data/serverFacilities.ts';
+import { SessionButton } from './components/SessionButton.tsx';
+import { useSession } from './hooks/useSession.ts';
 
 const SIDEBAR_KEY = 'cloudhub:sidebar-collapsed';
 
 export default function App() {
+  const session = useSession();
   const [selectedFacility, setSelectedFacility] = useState<ServerFacility | null>(null);
   // Sidebar desktop dilipat/dibuka; pilihan disimpan di browser.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -47,22 +50,25 @@ export default function App() {
         <Brand />
       </div>
 
-      {/* Tombol Cara Akses mengambang di kanan atas layar */}
-      <button
-        type="button"
-        onClick={() => scrollTo('akses')}
-        className="fixed top-4 right-4 z-40 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-lg shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-1.5"
-      >
-        <KeyRound className="w-3.5 h-3.5" />
-        <span>Cara Akses</span>
-      </button>
+      {/* Kanan atas: Masuk (atau email + Keluar) dan Cara Akses */}
+      <div className="fixed top-4 right-4 z-40 flex items-start gap-2">
+        <SessionButton session={session} />
+        <button
+          type="button"
+          onClick={() => scrollTo('akses')}
+          className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-lg shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-1.5"
+        >
+          <KeyRound className="w-3.5 h-3.5" />
+          <span>Cara Akses</span>
+        </button>
+      </div>
 
       {/* Menu layanan yang sedang berjalan */}
       <ServicesSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
 
       <div className={`flex-1 flex flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-72'}`}>
         <main className="flex-1">
-          <Hero />
+          <Hero session={session} />
           <FacilitiesCatalog onOpenLaunchpad={setSelectedFacility} />
           <AccessGuideSection />
         </main>

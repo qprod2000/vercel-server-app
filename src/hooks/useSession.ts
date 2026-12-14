@@ -1,0 +1,29 @@
+import { useEffect, useState } from 'react';
+
+// Status login CloudHub dari /masuk/me. Tanpa sesi, Cloudflare Access membalas
+// dengan pengalihan ke halaman login: itu berarti "belum masuk".
+
+export type Session = { state: 'loading' } | { state: 'out' } | { state: 'in'; email: string };
+
+export function useSession(): Session {
+  const [s, setS] = useState<Session>({ state: 'loading' });
+  useEffect(() => {
+    let alive = true;
+    fetch('/masuk/me', { redirect: 'manual', cache: 'no-store', credentials: 'same-origin' })
+      .then(async (r) => {
+        if (r.type === 'opaqueredirect' || !r.ok) return { state: 'out' } as const;
+        const d = (await r.json()) as { email?: string };
+        return d.email ? ({ state: 'in', email: d.email } as const) : ({ state: 'out' } as const);
+      })
+      .catch(() => ({ state: 'out' }) as const)
+      .then((v) => alive && setS(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return s;
+}
+
+export const LOGIN_URL = '/masuk';
+// Mengakhiri sesi Cloudflare Access (berlaku untuk semua layanan CloudHub).
+export const LOGOUT_URL = '/cdn-cgi/access/logout';

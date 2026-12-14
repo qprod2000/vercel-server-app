@@ -1,0 +1,93 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, LogIn, LogOut, UserRound } from 'lucide-react';
+import { LOGIN_URL, LOGOUT_URL, type Session } from '../hooks/useSession.ts';
+
+// Tombol Masuk di kanan atas halaman muka. Setelah masuk: chip email dengan
+// menu Keluar. Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
+// berlaku untuk semua layanan CloudHub.
+
+const NOTICE: Record<string, string> = {
+  'masuk-gagal': 'Login belum berhasil. Coba masuk lagi.',
+  'masuk-belum-siap': 'Login belum dikonfigurasi di server (env Cloudflare Access).',
+};
+
+export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  // Pesan dari /masuk (lewat #hash), lalu hash dibersihkan.
+  useEffect(() => {
+    const h = location.hash.slice(1);
+    if (h === 'masuk' || NOTICE[h]) {
+      if (NOTICE[h]) setNotice(NOTICE[h]);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  const btn = 'px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5';
+
+  return (
+    <div ref={box} className="relative">
+      {session.state === 'in' ? (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          title={`Masuk sebagai ${session.email}`}
+          className={`${btn} max-w-[60vw] sm:max-w-xs text-slate-100 bg-slate-900/90 border border-slate-700 hover:border-slate-500 backdrop-blur`}
+        >
+          <span className="relative">
+            <UserRound className="w-3.5 h-3.5 text-indigo-300" />
+            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          </span>
+          <span className="hidden sm:inline truncate">{session.email}</span>
+          <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        </button>
+      ) : (
+        <a
+          href={LOGIN_URL}
+          aria-disabled={session.state === 'loading'}
+          className={`${btn} text-slate-100 bg-slate-900/90 border border-slate-700 hover:border-indigo-400 hover:text-white backdrop-blur ${
+            session.state === 'loading' ? 'opacity-60' : ''
+          }`}
+        >
+          <LogIn className="w-3.5 h-3.5" />
+          <span>Masuk</span>
+        </a>
+      )}
+
+      {open && session.state === 'in' && (
+        <div className="fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-64 p-3 rounded-xl border border-slate-800 bg-slate-900 shadow-xl text-xs">
+          <div className="text-slate-400">Masuk sebagai</div>
+          <div className="mt-0.5 font-medium text-white break-all">{session.email}</div>
+          <div className="mt-2 text-[11px] text-slate-500 leading-relaxed">
+            Sesi ini berlaku untuk semua layanan CloudHub, jadi AI Chat, NAS Player, dan Explorer terbuka tanpa login ulang.
+          </div>
+          <a
+            href={LOGOUT_URL}
+            className="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-rose-400/60 hover:text-rose-300"
+          >
+            <LogOut className="w-3.5 h-3.5" /> Keluar
+          </a>
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-64 p-3 rounded-xl border border-amber-500/40 bg-slate-900 text-xs text-amber-200 shadow-xl">
+          {notice}
+          <button type="button" onClick={() => setNotice(null)} className="block mt-2 text-slate-400 hover:text-white">
+            Tutup
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
