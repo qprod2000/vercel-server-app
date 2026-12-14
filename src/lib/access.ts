@@ -17,7 +17,13 @@ export async function verifyAccess(req: Request): Promise<AccessResult> {
   const aud = (process.env.CF_ACCESS_AUD ?? '').trim();
   if (!team || !aud) return { ok: false, status: 503, error: 'not_configured' };
   const token = req.headers.get('cf-access-jwt-assertion');
-  if (!token) return { ok: false, status: 401, error: 'no_session' };
+  if (!token) {
+    // Tanpa token = permintaan tidak melewati Cloudflare Access (jalur belum dijaga
+    // aplikasi Access, atau dibuka lewat URL *.vercel.app). Hanya dicatat ada/tidaknya.
+    const cookie = /(?:^|;\s*)CF_Authorization=/.test(req.headers.get('cookie') ?? '');
+    console.warn(`access: tanpa token di ${new URL(req.url).pathname} (cookie CF_Authorization ${cookie ? 'ada' : 'tidak ada'}, host ${req.headers.get('host')})`);
+    return { ok: false, status: 401, error: 'no_session' };
+  }
   jwks ??= createRemoteJWKSet(new URL(`https://${team}/cdn-cgi/access/certs`));
   try {
     const { payload } = await jwtVerify(token, jwks, { issuer: `https://${team}`, audience: aud });
