@@ -14,13 +14,13 @@ export const FacilitiesCatalog: React.FC<FacilitiesCatalogProps> = ({ onOpenLaun
   const byId = new Map((services ?? []).map((s) => [s.id, s]));
 
   return (
-    <section id="fasilitas" className="py-20 border-b border-slate-900">
+    <section id="fasilitas" className="py-10 lg:py-12 border-b border-slate-900">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="max-w-2xl mb-12">
+        <div className="max-w-2xl mb-7">
           <div className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">
             Detail Layanan
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
             Layanan yang Tersedia
           </h2>
           <p className="mt-2 text-sm text-slate-400">

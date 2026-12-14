@@ -28,13 +28,13 @@ export const AccessGuideSection: React.FC = () => {
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <section id="akses" className="py-20 border-b border-slate-900 bg-slate-950/70">
+    <section id="akses" className="py-10 lg:py-12 scroll-mt-4 border-b border-slate-900 bg-slate-950/70">
       <div className="max-w-5xl mx-auto px-6">
-        <div className="text-center mb-12">
+        <div className="text-center mb-8">
           <div className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">
             Akses
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
             Cara Mendapatkan Akses
           </h2>
           <p className="mt-2 text-sm text-slate-400">
@@ -42,7 +42,7 @@ export const AccessGuideSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           {STEPS.map(({ icon: Icon, title, text }) => (
             <div key={title} className="p-5 rounded-xl border border-slate-800 bg-slate-900/40">
               <div className="w-9 h-9 rounded-lg bg-indigo-950/80 border border-indigo-800/60 text-indigo-400 flex items-center justify-center mb-3">
