@@ -143,6 +143,7 @@ export async function POST(req: Request): Promise<Response> {
     if (action === 'reject') {
       if (m.status !== 'pending') return GET(new Request(`${url.origin}${url.pathname}?${form}`));
       m = await setDecision(m.id, 'rejected');
+      console.log(`keputusan: permintaan ${m.id} ditolak`);
       let mailNote = '<p class="note">Pemohon sudah dikirimi pemberitahuan.</p>';
       try {
         await notifyUser(m, 'reject', origin);
@@ -177,6 +178,7 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
     await setSync(m.id, true, null);
+    console.log(`keputusan: permintaan ${m.id} disetujui, email ditambahkan ke Cloudflare Access`);
     m = { ...m, access_synced: true, last_error: null };
     let mailNote = '<p class="note">Pemohon sudah dikirimi email bahwa aksesnya aktif.</p>';
     try {

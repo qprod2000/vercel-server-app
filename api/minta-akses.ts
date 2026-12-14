@@ -115,6 +115,7 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     await notifyAdmin(result.member, `https://${host}`);
+    console.log(`minta-akses: permintaan ${result.member.id} (${result.kind}) tersimpan, email admin terkirim`);
   } catch (e) {
     // Data sudah tersimpan; admin tetap bisa melihatnya di database.
     console.error('minta-akses: email ke admin gagal:', e instanceof Error ? e.message : e);
