@@ -21,7 +21,7 @@ export async function verifyAccess(req: Request): Promise<AccessResult> {
     // Tanpa token = permintaan tidak melewati Cloudflare Access (jalur belum dijaga
     // aplikasi Access, atau dibuka lewat URL *.vercel.app). Hanya dicatat ada/tidaknya.
     const cookie = /(?:^|;\s*)CF_Authorization=/.test(req.headers.get('cookie') ?? '');
-    console.warn(`access: tanpa token di ${new URL(req.url).pathname} (cookie CF_Authorization ${cookie ? 'ada' : 'tidak ada'}, host ${req.headers.get('host')})`);
+    console.warn(`access: tanpa token di ${new URL(req.url).pathname} (cookie CF_Authorization ${cookie ? 'ada' : 'tidak ada'}, host ${req.headers.get('host')}, lewat Cloudflare: ${req.headers.has('cf-ray') ? 'ya' : 'tidak'})`);
     return { ok: false, status: 401, error: 'no_session' };
   }
   jwks ??= createRemoteJWKSet(new URL(`https://${team}/cdn-cgi/access/certs`));
