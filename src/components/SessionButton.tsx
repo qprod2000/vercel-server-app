@@ -3,7 +3,8 @@ import { ChevronDown, LayoutGrid, Loader2, LogOut, UserRound, Users } from 'luci
 import { ADMIN_URL, APP_LAUNCHER_URL, logout, type Session } from '../hooks/useSession.ts';
 
 // Kanan atas halaman muka, hanya setelah masuk: chip email dengan menu
-// Semua aplikasi dan Keluar (sebelum masuk, tombol Masuk ada di hero). Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
+// Semua aplikasi dan Keluar (sebelum masuk, tombol Masuk ada di hero). Admin
+// juga mendapat tombol User member di sebelahnya. Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
 // berlaku untuk semua layanan CloudHub.
 
 const NOTICE: Record<string, string> = {
@@ -36,7 +37,17 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
   const btn = 'px-4 py-2 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5';
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="relative flex items-center gap-2">
+      {session.state === 'in' && session.admin && (
+        <a
+          href={ADMIN_URL}
+          title="Kelola user member dan layanan"
+          className={`${btn} text-indigo-100 bg-indigo-600/90 border border-indigo-400/50 hover:bg-indigo-500 backdrop-blur`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">User member</span>
+        </a>
+      )}
       {session.state === 'in' ? (
         <button
           type="button"

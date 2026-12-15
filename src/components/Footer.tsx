@@ -2,6 +2,7 @@ import React from 'react';
 import { Server } from 'lucide-react';
 import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
 import { useServiceHealth } from '../hooks/useServiceHealth.ts';
+import { ADMIN_URL } from '../hooks/useSession.ts';
 
 export const Footer: React.FC<{ onRequestAccess: () => void }> = ({ onRequestAccess }) => {
   const { upIds } = useServiceHealth();
@@ -50,6 +51,11 @@ export const Footer: React.FC<{ onRequestAccess: () => void }> = ({ onRequestAcc
                 <button type="button" onClick={onRequestAccess} className="hover:text-white transition-colors">
                   Minta akses
                 </button>
+              </li>
+              <li>
+                <a href={ADMIN_URL} className="hover:text-white transition-colors">
+                  Admin · User member
+                </a>
               </li>
             </ul>
           </div>
