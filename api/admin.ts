@@ -1,11 +1,11 @@
 // /masuk/admin (lewat rewrite): halaman admin User member CloudHub.
 // Berada di bawah /masuk, jadi dijaga Cloudflare Access; selain itu hanya
-// email ADMIN_EMAIL yang boleh membukanya. Admin bisa menyetujui / menolak
+// email di ADMIN_EMAIL yang boleh membukanya. Admin bisa menyetujui / menolak
 // permintaan, mengatur layanan per member, mencabut akses, serta mengedit
 // dan menghapus data member.
 
 import { verifyAccess } from '../src/lib/access.ts';
-import { adminEmail, esc } from '../src/lib/mail.ts';
+import { esc, isAdmin } from '../src/lib/mail.ts';
 import { getMember, listMembers, type Member } from '../src/lib/members.ts';
 import { approveMember, editMember, rejectMember, removeMember, retrySync, revokeMember } from '../src/lib/memberActions.ts';
 import { missingAccessEnv } from '../src/lib/cfAccess.ts';
@@ -14,8 +14,7 @@ import { details, fmtTime, hidden, originOf, page, sameOrigin, servicePicker, ST
 async function guard(req: Request): Promise<{ email: string } | Response> {
   const a = await verifyAccess(req);
   if (!a.ok) return page('Perlu masuk', '<div class="card"><h1>Perlu masuk</h1><p class="note">Buka halaman ini lewat <a href="/masuk" style="color:#a5b4fc">Masuk ke CloudHub</a>.</p></div>', a.status);
-  const admin = adminEmail().toLowerCase();
-  if (!admin || a.email.toLowerCase() !== admin)
+  if (!isAdmin(a.email))
     return page('Khusus admin', `<div class="card"><h1>Khusus admin</h1><p class="note">Anda masuk sebagai ${esc(a.email)}. Halaman ini hanya untuk admin CloudHub.</p><a class="btn mute" href="/">Halaman muka</a></div>`, 403);
   return { email: a.email };
 }

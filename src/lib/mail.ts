@@ -10,8 +10,21 @@ export function mailConfigured(): boolean {
   return Boolean((process.env.RESEND_API_KEY ?? '').trim() && (process.env.MAIL_FROM ?? '').trim());
 }
 
+// ADMIN_EMAIL boleh berisi beberapa alamat dipisah koma. Semua boleh membuka
+// halaman admin; notifikasi permintaan akses dikirim ke alamat pertama.
+export function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAIL ?? '')
+    .split(/[\s,;]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 export function adminEmail(): string {
-  return (process.env.ADMIN_EMAIL ?? '').trim();
+  return adminEmails()[0] ?? '';
+}
+
+export function isAdmin(email: string): boolean {
+  return adminEmails().includes(email.trim().toLowerCase());
 }
 
 export async function sendMail(to: string, subject: string, html: string, text: string, replyTo?: string): Promise<void> {
