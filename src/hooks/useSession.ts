@@ -8,6 +8,11 @@ export type Session = { state: 'loading' } | { state: 'out' } | { state: 'in'; e
 export function useSession(): Session {
   const [s, setS] = useState<Session>({ state: 'loading' });
   useEffect(() => {
+    // Datang dari tombol Keluar di salah satu layanan: akhiri semua sesi dulu.
+    if (new URLSearchParams(location.search).has('keluar')) {
+      void logout();
+      return;
+    }
     let alive = true;
     fetch('/masuk/me', { redirect: 'manual', cache: 'no-store', credentials: 'same-origin' })
       .then(async (r) => {
@@ -31,6 +36,9 @@ export const ADMIN_URL = '/masuk/admin';
 export const LOGOUT_URL = '/cdn-cgi/access/logout';
 
 const TEAM_URL = 'https://aduaaithanaya.cloudflareaccess.com';
+// Tiap layanan punya cookie sesi Access sendiri di domainnya; semuanya satu
+// situs (adua.my.id) sehingga cookie ikut terkirim pada permintaan latar.
+const SERVICE_ORIGINS = ['https://aichat.adua.my.id', 'https://play.adua.my.id', 'https://file-explorer.adua.my.id'];
 
 // Keluar tanpa meninggalkan halaman muka: panggil logout Access di latar
 // (pengalihannya tidak diikuti, tapi cookie sesi tetap dihapus browser), coba
@@ -41,7 +49,9 @@ export async function logout(): Promise<void> {
   await Promise.race([
     Promise.all([
       quiet(fetch(LOGOUT_URL, { redirect: 'manual', cache: 'no-store', credentials: 'same-origin' })),
-      quiet(fetch(`${TEAM_URL}/cdn-cgi/access/logout`, { mode: 'no-cors', credentials: 'include', cache: 'no-store' })),
+      ...[TEAM_URL, ...SERVICE_ORIGINS].map((o) =>
+        quiet(fetch(`${o}/cdn-cgi/access/logout`, { mode: 'no-cors', credentials: 'include', cache: 'no-store' })),
+      ),
     ]),
     timeout,
   ]);
