@@ -57,7 +57,7 @@ export default function App() {
         <Brand />
       </div>
 
-      {/* Kanan atas: hanya chip akun setelah masuk */}
+      {/* Kanan atas: Login admin sebelum masuk, chip akun setelah masuk */}
       <div className="fixed top-4 right-4 z-40">
         <SessionButton session={session} />
       </div>

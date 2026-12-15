@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LayoutGrid, Loader2, LogOut, UserRound, Users } from 'lucide-react';
+import { ChevronDown, LayoutGrid, Loader2, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { ADMIN_URL, APP_LAUNCHER_URL, logout, type Session } from '../hooks/useSession.ts';
 
-// Kanan atas halaman muka, hanya setelah masuk: chip email dengan menu
+// Kanan atas halaman muka. Sebelum masuk: tombol Login admin (ke /masuk/admin).
+// Setelah masuk: chip email dengan menu
 // Semua aplikasi dan Keluar (sebelum masuk, tombol Masuk ada di hero). Admin
 // juga mendapat tombol User member di sebelahnya. Login dilakukan Cloudflare Access di jalur /masuk; satu sesi
 // berlaku untuk semua layanan CloudHub.
@@ -63,6 +64,15 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
           <span className="hidden sm:inline truncate">{session.email}</span>
           <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         </button>
+      ) : session.state === 'out' ? (
+        <a
+          href={ADMIN_URL}
+          title="Login admin ke halaman User member"
+          className={`${btn} text-slate-200 bg-slate-900/90 border border-slate-700 hover:border-indigo-400/70 hover:text-indigo-200 backdrop-blur`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5 text-indigo-300" />
+          Login admin
+        </a>
       ) : null}
 
       {open && session.state === 'in' && (
