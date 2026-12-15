@@ -20,6 +20,8 @@ table.kv{border-collapse:collapse;margin:8px 0 14px;font-size:14px}table.kv td{p
 .pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid #334155;color:#cbd5e1}
 .pill.pending{border-color:#b45309;color:#fcd34d}.pill.approved{border-color:#047857;color:#6ee7b7}.pill.rejected,.pill.revoked{border-color:#9f1239;color:#fda4af}
 .flash{padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:14px}.flash.good{background:#052e16;border:1px solid #166534}.flash.bad{background:#3f0d18;border:1px solid #9f1239}
+details.edit{margin-top:12px;border-top:1px solid #1e293b;padding-top:8px}details.edit summary{cursor:pointer;font-size:13px;color:#a5b4fc}
+.fld{display:block;font-size:12px;color:#94a3b8;margin:8px 0}.fld input,.fld textarea{display:block;width:100%;margin-top:3px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#e2e8f0;font:inherit;font-size:14px}
 .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.muted{color:#64748b;font-size:12px}
 </style></head><body><div class="wrap">${body}</div></body></html>`,
     { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } },

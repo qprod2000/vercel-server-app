@@ -66,7 +66,7 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
               href={ADMIN_URL}
               className="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-indigo-500/50 bg-indigo-600/15 text-indigo-100 hover:border-indigo-400"
             >
-              <Users className="w-3.5 h-3.5" /> Kelola member
+              <Users className="w-3.5 h-3.5" /> User member
             </a>
           )}
           <a

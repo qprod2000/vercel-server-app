@@ -1,12 +1,13 @@
-// /masuk/admin (lewat rewrite): halaman admin member CloudHub.
+// /masuk/admin (lewat rewrite): halaman admin User member CloudHub.
 // Berada di bawah /masuk, jadi dijaga Cloudflare Access; selain itu hanya
 // email ADMIN_EMAIL yang boleh membukanya. Admin bisa menyetujui / menolak
-// permintaan, mengatur layanan per member, dan mencabut akses.
+// permintaan, mengatur layanan per member, mencabut akses, serta mengedit
+// dan menghapus data member.
 
 import { verifyAccess } from '../src/lib/access.ts';
 import { adminEmail, esc } from '../src/lib/mail.ts';
 import { getMember, listMembers, type Member } from '../src/lib/members.ts';
-import { approveMember, rejectMember, retrySync, revokeMember } from '../src/lib/memberActions.ts';
+import { approveMember, editMember, rejectMember, removeMember, retrySync, revokeMember } from '../src/lib/memberActions.ts';
 import { missingAccessEnv } from '../src/lib/cfAccess.ts';
 import { details, fmtTime, hidden, originOf, page, sameOrigin, servicePicker, STATUS_LABEL } from '../src/lib/htmlPage.ts';
 
@@ -39,7 +40,18 @@ function memberCard(m: Member): string {
       ${servicePicker(m)}
       ${actions}
       ${out ? '<button class="btn mute" name="action" value="retry">Sinkronkan ulang</button>' : ''}
-    </form></div>`;
+    </form>
+    <details class="edit"><summary>Edit / hapus member</summary>
+      <form method="post">${hidden({ id: m.id, action: 'edit' })}
+        <label class="fld">Nama<input name="name" value="${esc(m.name)}" maxlength="100" required></label>
+        <label class="fld">Email<input name="email" type="email" value="${esc(m.email)}" maxlength="200" required></label>
+        <label class="fld">Keperluan<textarea name="note" rows="2" maxlength="1000">${esc(m.note)}</textarea></label>
+        <button class="btn pri">Simpan data</button>
+      </form>
+      <form method="post">${hidden({ id: m.id, action: 'delete' })}
+        <button class="btn no" onclick="return confirm('Hapus member ${esc(m.email)}? Semua aksesnya dicabut dan datanya dihapus permanen.')">Hapus member</button>
+      </form>
+    </details></div>`;
 }
 
 export async function GET(req: Request): Promise<Response> {
@@ -53,7 +65,7 @@ export async function GET(req: Request): Promise<Response> {
     members = await listMembers();
   } catch (e) {
     console.error('admin: database gagal:', e instanceof Error ? e.message : e);
-    return page('Admin member', '<div class="card"><h1>Database tidak bisa dihubungi</h1><p class="note">Coba lagi sebentar lagi.</p></div>', 502, true);
+    return page('User member', '<div class="card"><h1>Database tidak bisa dihubungi</h1><p class="note">Coba lagi sebentar lagi.</p></div>', 502, true);
   }
   const missing = missingAccessEnv();
   const groups: [string, Member[]][] = [
@@ -63,7 +75,7 @@ export async function GET(req: Request): Promise<Response> {
   ];
   const body = `
     <div class="row" style="align-items:flex-end;margin-bottom:12px">
-      <div><div class="tag">CloudHub · server.adua.my.id</div><h1 style="margin-bottom:0">Admin member</h1>
+      <div><div class="tag">CloudHub · server.adua.my.id</div><h1 style="margin-bottom:0">User member</h1>
       <div class="muted">Masuk sebagai ${esc(g.email)}</div></div>
       <div><a class="btn mute" href="/">Halaman muka</a></div>
     </div>
@@ -76,7 +88,7 @@ export async function GET(req: Request): Promise<Response> {
           `<h2>${title} (${list.length})</h2>${list.length ? list.map(memberCard).join('') : '<p class="muted">Tidak ada.</p>'}`,
       )
       .join('')}`;
-  return page('Admin member', body, 200, true);
+  return page('User member', body, 200, true);
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -100,7 +112,11 @@ export async function POST(req: Request): Promise<Response> {
             ? await revokeMember(m)
             : action === 'retry'
               ? await retrySync(m, origin)
-              : null;
+              : action === 'edit'
+                ? await editMember(m, { name: form.get('name') ?? '', email: form.get('email') ?? '', note: form.get('note') ?? '' })
+                : action === 'delete'
+                  ? await removeMember(m)
+                  : null;
     if (!res) return back(false, 'Tindakan tidak dikenal.');
     return back(res.ok, res.message);
   } catch (e) {

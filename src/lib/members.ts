@@ -104,3 +104,22 @@ export async function markNotified(id: string): Promise<void> {
   const sql = await db();
   await sql`update cloudhub_members set notified_at = now() where id = ${id}`;
 }
+
+export async function findByEmail(email: string): Promise<Member | null> {
+  const sql = await db();
+  const [m] = await sql<Member[]>`select * from cloudhub_members where email = ${email}`;
+  return m ?? null;
+}
+
+export async function updateProfile(id: string, p: { name: string; email: string; note: string }): Promise<Member> {
+  const sql = await db();
+  const [m] = await sql<Member[]>`
+    update cloudhub_members set name = ${p.name}, email = ${p.email}, note = ${p.note}
+    where id = ${id} returning *`;
+  return m;
+}
+
+export async function deleteMember(id: string): Promise<void> {
+  const sql = await db();
+  await sql`delete from cloudhub_members where id = ${id}`;
+}
