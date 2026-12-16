@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Loader2, Send, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Loader2, Send, X } from 'lucide-react';
+import { HOME_APPS } from '../data/homeApps.ts';
 
 // Formulir pendaftaran akses. Permintaan dikirim ke /api/minta-akses, disimpan
 // di database member, dan admin menerima email untuk menyetujui atau menolak.
@@ -25,6 +26,7 @@ export const AccessRequestModal: React.FC<{ isOpen: boolean; onClose: () => void
   const [email, setEmail] = useState('');
   const [services, setServices] = useState<string[]>([]);
   const [note, setNote] = useState('');
+  const [homeOpen, setHomeOpen] = useState(false);
   const [website, setWebsite] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [result, setResult] = useState<'pending' | 'approved'>('pending');
@@ -151,6 +153,34 @@ export const AccessRequestModal: React.FC<{ isOpen: boolean; onClose: () => void
                   </label>
                 ))}
               </div>
+              <button
+                type="button"
+                onClick={() => setHomeOpen((v) => !v)}
+                aria-expanded={homeOpen}
+                className="mt-2 w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-800 bg-slate-950/60 text-sm text-slate-200 hover:border-slate-700"
+              >
+                <span>
+                  Aplikasi home server
+                  {HOME_APPS.some((a) => services.includes(a.id)) && (
+                    <span className="ml-1.5 text-xs text-indigo-300">({HOME_APPS.filter((a) => services.includes(a.id)).length} dipilih)</span>
+                  )}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${homeOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {homeOpen && (
+                <div className="mt-1.5 space-y-1.5">
+                  <p className="text-[11px] text-slate-500 leading-relaxed px-1">
+                    Hanya bisa dibuka saat server di rumah menyala. Aplikasi bertanda <span className="text-amber-300">kendali server</span> memberi akses luas ke server dan hanya diberikan untuk keperluan yang jelas.
+                  </p>
+                  {HOME_APPS.map((a) => (
+                    <label key={a.id} className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-950/60 text-sm text-slate-200 cursor-pointer hover:border-slate-700">
+                      <input type="checkbox" checked={services.includes(a.id)} onChange={() => edit(toggle)(a.id)} className="accent-indigo-500" />
+                      <span className="flex-1">{a.label}</span>
+                      {a.full && <span className="text-[10px] px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-300">kendali server</span>}
+                    </label>
+                  ))}
+                </div>
+              )}
             </fieldset>
             <label className="block">
               <span className="block text-xs font-semibold text-slate-300 mb-1">

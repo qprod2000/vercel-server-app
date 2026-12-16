@@ -1,7 +1,8 @@
 // Halaman HTML sederhana dari server (halaman keputusan dan admin member).
 
 import { esc } from './mail.ts';
-import { SERVICES, SERVICE_LABELS, serviceNames, type Member } from './members.ts';
+import { CLOUD_SERVICES, SERVICE_LABELS, serviceNames, type Member } from './members.ts';
+import { HOME_APPS } from '../data/homeApps.ts';
 
 export function page(title: string, body: string, status = 200, wide = false): Response {
   return new Response(
@@ -17,6 +18,7 @@ table.kv{border-collapse:collapse;margin:8px 0 14px;font-size:14px}table.kv td{p
 .ok{background:#059669}.no{background:#be123c}.mute{background:#334155}.pri{background:#4f46e5}
 .note{font-size:13px;color:#94a3b8}.good{color:#6ee7b7}.bad{color:#fda4af}
 .svc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.svc label{display:flex;gap:7px;align-items:center;padding:6px 10px;border:1px solid #334155;border-radius:8px;background:#020617;font-size:13px;cursor:pointer}
+.svc label.warn{border-color:#b45309}details.home{margin:8px 0}details.home summary{cursor:pointer;font-size:13px;color:#a5b4fc;margin-bottom:4px}
 .pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid #334155;color:#cbd5e1}
 .pill.pending{border-color:#b45309;color:#fcd34d}.pill.approved{border-color:#047857;color:#6ee7b7}.pill.rejected,.pill.revoked{border-color:#9f1239;color:#fda4af}
 .flash{padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:14px}.flash.good{background:#052e16;border:1px solid #166534}.flash.bad{background:#3f0d18;border:1px solid #9f1239}
@@ -54,9 +56,13 @@ export function details(m: Member): string {
 // Kotak centang layanan; default = layanan yang diberikan, atau yang diminta.
 export function servicePicker(m: Member): string {
   const checked = new Set(m.status === 'approved' && m.granted.length ? m.granted : m.services);
-  return `<div class="svc">${SERVICES.map(
-    (s) => `<label><input type="checkbox" name="svc" value="${s}"${checked.has(s) ? ' checked' : ''}> ${esc(SERVICE_LABELS[s])}</label>`,
-  ).join('')}</div>`;
+  const box = (s: string, label: string, warn = false) =>
+    `<label${warn ? ' class="warn" title="Memberi kendali luas atas server"' : ''}><input type="checkbox" name="svc" value="${s}"${checked.has(s) ? ' checked' : ''}> ${esc(label)}${warn ? ' ⚠' : ''}</label>`;
+  const homeOn = HOME_APPS.some((a) => checked.has(a.id));
+  return `<div class="svc">${CLOUD_SERVICES.map((s) => box(s, SERVICE_LABELS[s])).join('')}</div>
+<details class="home"${homeOn ? ' open' : ''}><summary>Home server (${HOME_APPS.filter((a) => checked.has(a.id)).length} dipilih)</summary>
+<div class="muted">⚠ = kendali luas atas server (terminal, file, atau database). Access hanya menjaga pintu masuk; di dalam aplikasi, member melihat hal yang sama dengan admin.</div>
+<div class="svc">${HOME_APPS.map((a) => box(a.id, a.label, a.full)).join('')}</div></details>`;
 }
 
 export const hidden = (p: Record<string, string>) =>

@@ -2,16 +2,21 @@
 
 import { db } from './db.ts';
 
-export const SERVICES = ['ai-chat', 'nas-player', 'explorer'] as const;
-export type ServiceId = (typeof SERVICES)[number];
+import { HOME_APPS } from '../data/homeApps.ts';
+
+// Layanan cloud (Vercel) memakai grup dari env CF_GROUP_*; aplikasi home server
+// memakai grup "CloudHub home-<id>" (lihat src/data/homeApps.ts).
+export const CLOUD_SERVICES = ['ai-chat', 'nas-player', 'explorer'] as const;
+export const SERVICES: readonly string[] = [...CLOUD_SERVICES, ...HOME_APPS.map((a) => a.id)];
 
 export const SERVICE_LABELS: Record<string, string> = {
   'ai-chat': 'AI Chat + Storyboard',
   'nas-player': 'NAS Player (Multi Media Cloud)',
   explorer: 'Explorer (Penyimpanan)',
+  ...Object.fromEntries(HOME_APPS.map((a) => [a.id, `Home: ${a.label}`])),
 };
 
-export const onlyServices = (v: unknown[]): ServiceId[] => SERVICES.filter((s) => v.includes(s));
+export const onlyServices = (v: unknown[]): string[] => SERVICES.filter((s) => v.includes(s));
 export const serviceNames = (ids: string[]) => ids.map((s) => SERVICE_LABELS[s] ?? s).join(', ');
 
 export type MemberStatus = 'pending' | 'approved' | 'rejected' | 'revoked';
