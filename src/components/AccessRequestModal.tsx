@@ -7,7 +7,7 @@ import { CheckCircle2, Loader2, Send, X } from 'lucide-react';
 
 const OPTIONS = [
   { id: 'ai-chat', label: 'AI Chat + Storyboard' },
-  { id: 'nas-player', label: 'NAS Player (Musik Cloud)' },
+  { id: 'nas-player', label: 'NAS Player (Multi Media Cloud)' },
   { id: 'explorer', label: 'Explorer (Penyimpanan)' },
 ] as const;
 

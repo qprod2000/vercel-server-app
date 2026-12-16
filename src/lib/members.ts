@@ -7,7 +7,7 @@ export type ServiceId = (typeof SERVICES)[number];
 
 export const SERVICE_LABELS: Record<string, string> = {
   'ai-chat': 'AI Chat + Storyboard',
-  'nas-player': 'NAS Player (Musik Cloud)',
+  'nas-player': 'NAS Player (Multi Media Cloud)',
   explorer: 'Explorer (Penyimpanan)',
 };
 
