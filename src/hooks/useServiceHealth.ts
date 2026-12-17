@@ -44,8 +44,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useServiceHealth() {
-  const s = useSyncExternalStore(subscribe, () => state, () => state);
+const noop = () => () => {};
+
+/** enabled = false: tidak memeriksa (mis. pengunjung yang belum masuk). */
+export function useServiceHealth(enabled = true) {
+  const s = useSyncExternalStore(enabled ? subscribe : noop, () => state, () => state);
   const upIds = s.services ? new Set(s.services.filter((h) => h.up).map((h) => h.id)) : null;
   return { ...s, upIds };
 }

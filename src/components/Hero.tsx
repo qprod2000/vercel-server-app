@@ -31,7 +31,7 @@ export const Hero: React.FC<{ session: Session; onRequestAccess: () => void }> =
               <UserPlus className="w-4 h-4" /> Minta akses
             </button>
           </div>
-          <span className="text-xs text-slate-500">Sekali masuk untuk semua layanan. Belum terdaftar? Minta akses dulu.</span>
+          <span className="text-xs text-slate-500">Layanan hanya untuk member. Belum terdaftar? Minta akses dulu, lalu masuk setelah disetujui.</span>
         </div>
       )}
       {session.state === 'in' && (

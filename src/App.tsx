@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Brand } from './components/Brand.tsx';
 import { Hero } from './components/Hero.tsx';
 import { FacilitiesCatalog } from './components/FacilitiesCatalog.tsx';
+import { LockedCatalog } from './components/LockedCatalog.tsx';
 import { AccessRequestModal } from './components/AccessRequestModal.tsx';
 import { Footer } from './components/Footer.tsx';
 import { ServicesSidebar } from './components/ServicesSidebar.tsx';
@@ -19,6 +20,9 @@ const SIDEBAR_KEY = 'cloudhub:sidebar-collapsed';
 
 export default function App() {
   const session = useSession();
+  // Hanya member yang sudah masuk melihat layanan, status, dan tautannya.
+  // Pengunjung lain diarahkan ke formulir minta akses.
+  const member = session.state === 'in';
   const [selectedFacility, setSelectedFacility] = useState<ServerFacility | null>(null);
   // Formulir minta akses; bisa juga dibuka lewat tautan #minta-akses.
   const [requestOpen, setRequestOpen] = useState(() => location.hash === '#minta-akses');
@@ -62,21 +66,34 @@ export default function App() {
         <SessionButton session={session} />
       </div>
 
-      {/* Menu layanan yang sedang berjalan */}
-      <ServicesSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
+      {/* Menu layanan yang sedang berjalan (khusus member) */}
+      {member && <ServicesSidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />}
 
-      <div className={`flex-1 flex flex-col transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-72'}`}>
+      <div
+        className={`flex-1 flex flex-col transition-[padding] duration-200 ${member ? (sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-72') : ''}`}
+      >
         <main className="flex-1">
+          {!member && (
+            <div className="hidden lg:block absolute top-4 left-6 z-30">
+              <Brand />
+            </div>
+          )}
           <Hero session={session} onRequestAccess={openRequest} />
-          <FacilitiesCatalog onOpenLaunchpad={setSelectedFacility} />
+          {member ? (
+            <FacilitiesCatalog onOpenLaunchpad={setSelectedFacility} />
+          ) : session.state === 'out' ? (
+            <LockedCatalog onRequestAccess={openRequest} />
+          ) : (
+            <div className="py-16 text-center text-sm text-slate-500">Memeriksa sesi…</div>
+          )}
         </main>
-        <Footer onRequestAccess={openRequest} />
+        <Footer onRequestAccess={openRequest} member={member} />
       </div>
 
       <AccessRequestModal isOpen={requestOpen} onClose={closeRequest} />
 
       <ServiceLaunchpadModal
-        isOpen={selectedFacility !== null}
+        isOpen={member && selectedFacility !== null}
         facility={selectedFacility}
         onClose={() => setSelectedFacility(null)}
       />

@@ -4,8 +4,8 @@ import { SERVER_FACILITIES } from '../data/serverFacilities.ts';
 import { useServiceHealth } from '../hooks/useServiceHealth.ts';
 import { ADMIN_URL } from '../hooks/useSession.ts';
 
-export const Footer: React.FC<{ onRequestAccess: () => void }> = ({ onRequestAccess }) => {
-  const { upIds } = useServiceHealth();
+export const Footer: React.FC<{ onRequestAccess: () => void; member: boolean }> = ({ onRequestAccess, member }) => {
+  const { upIds } = useServiceHealth(member);
 
   return (
     <footer className="border-t border-slate-900 bg-slate-950 text-slate-400 py-12">
@@ -21,7 +21,7 @@ export const Footer: React.FC<{ onRequestAccess: () => void }> = ({ onRequestAcc
             <p className="text-xs text-slate-400 leading-relaxed mb-4">
               Halaman muka untuk aplikasi pribadi yang sedang berjalan. Status layanan diperiksa langsung setiap menit.
             </p>
-            {upIds && (
+            {member && upIds && (
               <div className="text-xs text-slate-300 font-mono flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span>
@@ -36,9 +36,15 @@ export const Footer: React.FC<{ onRequestAccess: () => void }> = ({ onRequestAcc
             <ul className="space-y-2 text-xs">
               {SERVER_FACILITIES.map((f) => (
                 <li key={f.id}>
-                  <a href={f.loginUrlExample} className="hover:text-white transition-colors">
-                    {f.name}
-                  </a>
+                  {member ? (
+                    <a href={f.loginUrlExample} className="hover:text-white transition-colors">
+                      {f.name}
+                    </a>
+                  ) : (
+                    <button type="button" onClick={onRequestAccess} className="hover:text-white transition-colors text-left">
+                      {f.name} · terkunci
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
