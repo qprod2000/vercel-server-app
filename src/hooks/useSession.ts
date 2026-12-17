@@ -38,7 +38,7 @@ export const LOGOUT_URL = '/cdn-cgi/access/logout';
 const TEAM_URL = 'https://aduaaithanaya.cloudflareaccess.com';
 // Tiap layanan punya cookie sesi Access sendiri di domainnya; semuanya satu
 // situs (adua.my.id) sehingga cookie ikut terkirim pada permintaan latar.
-const SERVICE_ORIGINS = ['https://aichat.adua.my.id', 'https://play.adua.my.id', 'https://file-explorer.adua.my.id', 'https://emas.adua.my.id', 'https://quant.adua.my.id'];
+const SERVICE_ORIGINS = ['https://aichat.adua.my.id', 'https://play.adua.my.id', 'https://file-explorer.adua.my.id', 'https://quant.adua.my.id'];
 
 // Keluar tanpa meninggalkan halaman muka: panggil logout Access di latar
 // (pengalihannya tidak diikuti, tapi cookie sesi tetap dihapus browser), coba

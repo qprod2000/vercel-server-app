@@ -10,7 +10,6 @@ const OPTIONS = [
   { id: 'ai-chat', label: 'AI Chat + Storyboard' },
   { id: 'nas-player', label: 'NAS Player (Multi Media Cloud)' },
   { id: 'explorer', label: 'Explorer (Penyimpanan)' },
-  { id: 'emas-tracker', label: 'Emas Tracker (Harga Antam)' },
   { id: 'quant-lab', label: 'Quant Lab (Backtest Strategi)' },
 ] as const;
 

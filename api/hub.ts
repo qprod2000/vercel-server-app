@@ -1,4 +1,4 @@
-// Data sidebar CloudHub untuk semua servis (AI Chat, NAS Player, Emas Tracker,
+// Data sidebar CloudHub untuk semua servis (AI Chat, NAS Player, Quant Lab,
 // Explorer): status layanan, penyimpanan, dan uptime 24 jam dalam satu
 // permintaan. Isinya sama dengan yang tampil publik di halaman muka, jadi
 // boleh dibaca lintas domain (CORS *). Di-cache CDN 60 detik.
