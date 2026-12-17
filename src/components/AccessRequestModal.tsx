@@ -11,6 +11,7 @@ const OPTIONS = [
   { id: 'nas-player', label: 'NAS Player (Multi Media Cloud)' },
   { id: 'explorer', label: 'Explorer (Penyimpanan)' },
   { id: 'emas-tracker', label: 'Emas Tracker (Harga Antam)' },
+  { id: 'quant-lab', label: 'Quant Lab (Backtest Strategi)' },
 ] as const;
 
 const ERRORS: Record<string, string> = {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FolderOpen, Globe, HardDrive, MessageSquare, Music, TrendingUp } from 'lucide-react';
+import { CandlestickChart, FolderOpen, Globe, HardDrive, MessageSquare, Music, TrendingUp } from 'lucide-react';
 import type { ServerFacility } from '../data/serverFacilities.ts';
 
 // Ikon per layanan (cadangan: per kategori).
@@ -12,6 +12,8 @@ export function serviceIcon(f: Pick<ServerFacility, 'id' | 'category'>) {
       return <Music className={`${cls} text-cyan-400`} />;
     case 'emas-tracker':
       return <TrendingUp className={`${cls} text-amber-400`} />;
+    case 'quant-lab':
+      return <CandlestickChart className={`${cls} text-emerald-400`} />;
     case 'explorer':
       return <FolderOpen className={`${cls} text-sky-400`} />;
   }

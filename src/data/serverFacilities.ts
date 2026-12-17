@@ -61,6 +61,20 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     access: 'Khusus member dengan akses Emas Tracker: masuk dengan email terdaftar dan kode sekali pakai. Koreksi harga buyback hanya untuk admin.'
   },
   {
+    id: 'quant-lab',
+    category: 'hosting',
+    name: 'Quant Lab (Backtest Strategi)',
+    badge: 'Riset Strategi Investasi',
+    shortDesc: 'Uji strategi investasi emas, kripto, dan saham/ETF dengan backtest, optimasi walk-forward, dan dashboard keputusan harian.',
+    fullDesc: 'Aplikasi web yang berjalan di Vercel dengan database Neon sendiri. Strategi EMA + ATR dan rezim tren diuji pada data harian emas (model harga Antam dan XAU × kurs), kripto dari Binance, serta saham/ETF. Parameter dioptimasi secara walk-forward tanpa look-ahead, dan Dashboard menampilkan perkembangan aset serta sinyal keputusan. Data diperbarui otomatis tiap hari.',
+    specs: ['Backtest EMA + ATR & rezim tren', 'Optimasi walk-forward', 'Emas, kripto & saham/ETF', 'Cloudflare Access (OTP Email)'],
+    protocol: 'HTTPS',
+    portOrEndpoint: 'quant.adua.my.id',
+    actionLabel: 'Buka Quant Lab',
+    loginUrlExample: 'https://quant.adua.my.id',
+    access: 'Khusus member dengan akses Quant Lab: masuk dengan email terdaftar dan kode sekali pakai. Pengisian data awal hanya untuk admin.'
+  },
+  {
     id: 'explorer',
     category: 'storage',
     name: 'Explorer (Penyimpanan)',
