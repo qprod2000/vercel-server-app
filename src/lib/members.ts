@@ -4,15 +4,17 @@ import { db } from './db.ts';
 
 import { HOME_APPS } from '../data/homeApps.ts';
 
-// Layanan cloud (Vercel) memakai grup dari env CF_GROUP_*; aplikasi home server
+// Layanan cloud (Vercel) memakai grup dari env CF_GROUP_*, atau grup bernama
+// "CloudHub <id>" bila env-nya tidak ada (emas-tracker); aplikasi home server
 // memakai grup "CloudHub home-<id>" (lihat src/data/homeApps.ts).
-export const CLOUD_SERVICES = ['ai-chat', 'nas-player', 'explorer'] as const;
+export const CLOUD_SERVICES = ['ai-chat', 'nas-player', 'explorer', 'emas-tracker'] as const;
 export const SERVICES: readonly string[] = [...CLOUD_SERVICES, ...HOME_APPS.map((a) => a.id)];
 
 export const SERVICE_LABELS: Record<string, string> = {
   'ai-chat': 'AI Chat + Storyboard',
   'nas-player': 'NAS Player (Multi Media Cloud)',
   explorer: 'Explorer (Penyimpanan)',
+  'emas-tracker': 'Emas Tracker (Harga Antam)',
   ...Object.fromEntries(HOME_APPS.map((a) => [a.id, `Home: ${a.label}`])),
 };
 

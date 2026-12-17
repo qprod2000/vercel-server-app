@@ -10,6 +10,7 @@ const OPTIONS = [
   { id: 'ai-chat', label: 'AI Chat + Storyboard' },
   { id: 'nas-player', label: 'NAS Player (Multi Media Cloud)' },
   { id: 'explorer', label: 'Explorer (Penyimpanan)' },
+  { id: 'emas-tracker', label: 'Emas Tracker (Harga Antam)' },
 ] as const;
 
 const ERRORS: Record<string, string> = {

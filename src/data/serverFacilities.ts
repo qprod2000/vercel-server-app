@@ -55,10 +55,10 @@ export const SERVER_FACILITIES: ServerFacility[] = [
     fullDesc: 'Aplikasi web yang berjalan di Vercel. Harga beli emas Antam 1 gram diambil otomatis dari Logam Mulia (lewat API komunitas tidak resmi) dan disimpan di database Neon beserta riwayatnya. Bila sumber resmi terganggu, aplikasi beralih ke estimasi dari harga emas dunia (XAU/USD) dan kurs USD/IDR, dengan label yang jelas. Proyeksi harga dihitung dari indikator teknikal dengan narasi dari Gemini.',
     specs: ['Harga Antam resmi + cadangan estimasi', 'Riwayat harga di Neon Postgres', 'Ekspor Excel & PDF', 'Proyeksi teknikal'],
     protocol: 'HTTPS',
-    portOrEndpoint: 'emas-tracker-app.vercel.app',
+    portOrEndpoint: 'emas.adua.my.id',
     actionLabel: 'Buka Emas Tracker',
-    loginUrlExample: 'https://emas-tracker-app.vercel.app',
-    access: 'Halaman harga dapat dibuka langsung tanpa login. Koreksi harga buyback hanya untuk admin.'
+    loginUrlExample: 'https://emas.adua.my.id',
+    access: 'Khusus member dengan akses Emas Tracker: masuk dengan email terdaftar dan kode sekali pakai. Koreksi harga buyback hanya untuk admin.'
   },
   {
     id: 'explorer',

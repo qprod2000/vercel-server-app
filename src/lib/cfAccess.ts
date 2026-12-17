@@ -15,7 +15,8 @@ import { CLOUD_SERVICES, SERVICES } from './members.ts';
 const API = 'https://api.cloudflare.com/client/v4';
 const env = (k: string) => (process.env[k] ?? '').trim();
 
-const SERVICE_GROUP_ENV: Record<(typeof CLOUD_SERVICES)[number], string> = {
+// Layanan tanpa entri di sini memakai grup bernama "CloudHub <id>".
+const SERVICE_GROUP_ENV: Partial<Record<(typeof CLOUD_SERVICES)[number], string>> = {
   'ai-chat': 'CF_GROUP_AI_CHAT',
   'nas-player': 'CF_GROUP_NAS_PLAYER',
   explorer: 'CF_GROUP_EXPLORER',
@@ -66,8 +67,10 @@ export async function syncAccess(email: string, granted: string[] | null): Promi
   const groups = await listGroups();
   const byId = new Map(groups.map((g) => [g.id, g]));
   const byName = new Map(groups.map((g) => [g.name, g]));
-  const groupFor = (s: string) =>
-    s in SERVICE_GROUP_ENV ? byId.get(env(SERVICE_GROUP_ENV[s as keyof typeof SERVICE_GROUP_ENV])) : byName.get(`CloudHub ${s}`);
+  const groupFor = (s: string) => {
+    const key = SERVICE_GROUP_ENV[s as keyof typeof SERVICE_GROUP_ENV];
+    return key ? byId.get(env(key)) : byName.get(`CloudHub ${s}`);
+  };
 
   const jobs: [Group, string, boolean][] = [];
   for (const s of SERVICES) {
