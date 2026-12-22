@@ -20,6 +20,10 @@
     {
       "source": "/keputusan",
       "destination": "/api/keputusan"
+    },
+    {
+      "source": "/masuk/claw3d/api/:route",
+      "destination": "/api/claw3d?route=:route"
     }
   ]
 }

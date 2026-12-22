@@ -1,0 +1,305 @@
+import type {
+  StandupAgentSnapshot,
+  StandupCommitSummary,
+  StandupConfig,
+  StandupMeeting,
+  StandupSourceState,
+  StandupSummaryCard,
+  StandupTicketSummary,
+  StandupTriggerKind,
+} from "@/lib/office/standup/types";
+
+type JiraIssueRecord = StandupTicketSummary & {
+  assigneeName: string | null;
+  assigneeEmail: string | null;
+};
+
+const coerceText = (value: string | null | undefined): string => {
+  return (value ?? "").replace(/\s+/g, " ").trim();
+};
+
+const splitBlockers = (value: string): string[] => {
+  return value
+    .split(/\n|,/)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+};
+
+const buildSourceState = (
+  kind: StandupSourceState["kind"],
+  input: Partial<StandupSourceState>
+): StandupSourceState => ({
+  kind,
+  ready: input.ready ?? false,
+  stale: input.stale ?? false,
+  updatedAt: input.updatedAt ?? null,
+  error: input.error ?? null,
+});
+
+// GitHub (lewat gh CLI) dan Jira butuh server Claw3D sendiri; belum ada di CloudHub.
+const UNAVAILABLE = "Belum tersedia di Claw3D versi CloudHub.";
+
+const loadGitHubCommitSummaries = (): {
+  commits: StandupCommitSummary[];
+  hasFailingChecks: boolean;
+  sourceState: StandupSourceState;
+} => ({
+  commits: [],
+  hasFailingChecks: false,
+  sourceState: buildSourceState("github", { error: UNAVAILABLE }),
+});
+
+const loadJiraIssues = async (): Promise<{ issues: JiraIssueRecord[]; sourceState: StandupSourceState }> => ({
+  issues: [],
+  sourceState: buildSourceState("jira", { stale: true, error: UNAVAILABLE }),
+});
+
+const normalizeAgentSnapshots = (agents: StandupAgentSnapshot[]): StandupAgentSnapshot[] => {
+  const valid = agents
+    .map((agent) => ({
+      agentId: coerceText(agent.agentId),
+      name: coerceText(agent.name) || coerceText(agent.agentId),
+      latestPreview: coerceText(agent.latestPreview) || null,
+      lastUserMessage: coerceText(agent.lastUserMessage) || null,
+    }))
+    .filter((agent) => agent.agentId);
+  return valid;
+};
+
+const selectAgentIssues = (
+  agent: StandupAgentSnapshot,
+  manualAssignee: string | null,
+  issues: JiraIssueRecord[]
+): StandupTicketSummary[] => {
+  const nameHint = coerceText(manualAssignee) || coerceText(agent.name) || agent.agentId;
+  const normalizedHint = nameHint.toLowerCase();
+  const matched = issues.filter((issue) => {
+    const displayName = issue.assigneeName?.toLowerCase() ?? "";
+    const email = issue.assigneeEmail?.toLowerCase() ?? "";
+    return (
+      displayName.includes(normalizedHint) ||
+      normalizedHint.includes(displayName) ||
+      email.includes(normalizedHint)
+    );
+  });
+  return (matched.length > 0 ? matched : issues).slice(0, 3).map((issue) => ({
+    id: issue.id,
+    key: issue.key,
+    title: issue.title,
+    status: issue.status,
+    url: issue.url,
+  }));
+};
+
+const buildSpeech = (agentName: string, currentTask: string, blockers: string[]) => {
+  const headline = `${agentName}: ${currentTask}`.trim();
+  if (headline.length <= 110 && blockers.length === 0) return headline;
+  if (blockers.length > 0) {
+    const blockerText = `Blocked by ${blockers[0]}.`;
+    const combined = `${headline}. ${blockerText}`.trim();
+    if (combined.length <= 120) return combined;
+  }
+  return `${headline.slice(0, 117).trimEnd()}...`;
+};
+
+export const buildStandupMeeting = async (params: {
+  config: StandupConfig;
+  agents: StandupAgentSnapshot[];
+  trigger: StandupTriggerKind;
+  scheduledFor?: string | null;
+}): Promise<StandupMeeting> => {
+  const agents = normalizeAgentSnapshots(params.agents);
+  const jiraResult = await loadJiraIssues();
+  const githubResult = loadGitHubCommitSummaries();
+  const cards: StandupSummaryCard[] = agents.map((agent) => {
+    const manual = params.config.manualByAgentId[agent.agentId] ?? {
+      jiraAssignee: null,
+      currentTask: "",
+      blockers: "",
+      note: "",
+      updatedAt: null,
+    };
+    const activeTickets = selectAgentIssues(
+      agent,
+      manual.jiraAssignee,
+      jiraResult.issues
+    );
+    const currentTask =
+      coerceText(manual.currentTask) ||
+      activeTickets[0]?.title ||
+      agent.latestPreview ||
+      agent.lastUserMessage ||
+      githubResult.commits[0]?.title ||
+      "Reviewing current work.";
+    const blockers = splitBlockers(manual.blockers);
+    if (blockers.length === 0 && githubResult.hasFailingChecks) {
+      blockers.push("GitHub checks are failing.");
+    }
+    const manualNotes = [manual.note].map(coerceText).filter(Boolean);
+    return {
+      agentId: agent.agentId,
+      agentName: agent.name,
+      speech: buildSpeech(agent.name, currentTask, blockers),
+      currentTask,
+      blockers,
+      recentCommits: githubResult.commits.slice(0, 3),
+      activeTickets,
+      manualNotes,
+      sourceStates: [
+        githubResult.sourceState,
+        jiraResult.sourceState,
+        buildSourceState("manual", {
+          ready: true,
+          updatedAt: manual.updatedAt,
+        }),
+      ],
+    };
+  });
+  const startedAt = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    trigger: params.trigger,
+    phase: "gathering",
+    scheduledFor: params.scheduledFor ?? null,
+    startedAt,
+    updatedAt: startedAt,
+    completedAt: null,
+    currentSpeakerAgentId: null,
+    speakerStartedAt: null,
+    speakerDurationMs: params.config.schedule.speakerSeconds * 1000,
+    participantOrder: cards.map((card) => card.agentId),
+    arrivedAgentIds: [],
+    cards,
+  };
+};
+
+export const startStandupSpeaker = (
+  meeting: StandupMeeting,
+  speakerAgentId: string | null
+): StandupMeeting => {
+  const now = new Date().toISOString();
+  return {
+    ...meeting,
+    phase: speakerAgentId ? "in_progress" : "complete",
+    currentSpeakerAgentId: speakerAgentId,
+    speakerStartedAt: speakerAgentId ? now : null,
+    updatedAt: now,
+    completedAt: speakerAgentId ? null : now,
+  };
+};
+
+export const advanceStandupMeeting = (meeting: StandupMeeting): StandupMeeting => {
+  const currentIndex = meeting.currentSpeakerAgentId
+    ? meeting.participantOrder.indexOf(meeting.currentSpeakerAgentId)
+    : -1;
+  const nextAgentId = meeting.participantOrder[currentIndex + 1] ?? null;
+  return startStandupSpeaker(meeting, nextAgentId);
+};
+
+export const updateStandupArrivals = (
+  meeting: StandupMeeting,
+  arrivedAgentIds: string[]
+): StandupMeeting => {
+  const nextArrivals = Array.from(
+    new Set(arrivedAgentIds.map((entry) => coerceText(entry)).filter(Boolean))
+  );
+  return {
+    ...meeting,
+    arrivedAgentIds: nextArrivals,
+    updatedAt: new Date().toISOString(),
+  };
+};
+
+export const meetingHasEveryoneArrived = (meeting: StandupMeeting): boolean => {
+  return meeting.participantOrder.every((agentId) =>
+    meeting.arrivedAgentIds.includes(agentId)
+  );
+};
+
+const expandRange = (segment: string): number[] => {
+  if (segment.includes("-")) {
+    const [startRaw, endRaw] = segment.split("-");
+    const start = Number(startRaw);
+    const end = Number(endRaw);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return [];
+    const values: number[] = [];
+    for (let value = start; value <= end; value += 1) values.push(value);
+    return values;
+  }
+  const numeric = Number(segment);
+  return Number.isFinite(numeric) ? [numeric] : [];
+};
+
+const matchesCronPart = (part: string, value: number): boolean => {
+  const trimmed = part.trim();
+  if (trimmed === "*") return true;
+  return trimmed.split(",").some((segment) => expandRange(segment).includes(value));
+};
+
+const getZonedDateParts = (date: Date, timeZone: string) => {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    minute: "numeric",
+    hour: "numeric",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    weekday: "short",
+    hour12: false,
+  });
+  const parts = formatter.formatToParts(date);
+  const lookup = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  const weekdayMap: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+  };
+  return {
+    minute: Number(lookup("minute")),
+    hour: Number(lookup("hour")),
+    day: Number(lookup("day")),
+    month: Number(lookup("month")),
+    weekday: weekdayMap[lookup("weekday")] ?? -1,
+  };
+};
+
+export const shouldRunStandupNow = (
+  config: StandupConfig,
+  now: Date = new Date()
+): boolean => {
+  if (!config.schedule.enabled) return false;
+  const parts = config.schedule.cronExpr.trim().split(/\s+/);
+  if (parts.length !== 5) return false;
+  const zoned = getZonedDateParts(now, config.schedule.timezone || "UTC");
+  return (
+    matchesCronPart(parts[0] ?? "*", zoned.minute) &&
+    matchesCronPart(parts[1] ?? "*", zoned.hour) &&
+    matchesCronPart(parts[2] ?? "*", zoned.day) &&
+    matchesCronPart(parts[3] ?? "*", zoned.month) &&
+    matchesCronPart(parts[4] ?? "*", zoned.weekday)
+  );
+};
+
+export const isSameScheduleMinute = (
+  leftIso: string | null,
+  right: Date,
+  timeZone: string
+): boolean => {
+  if (!leftIso) return false;
+  const left = new Date(leftIso);
+  if (Number.isNaN(left.getTime())) return false;
+  const leftParts = getZonedDateParts(left, timeZone);
+  const rightParts = getZonedDateParts(right, timeZone);
+  return (
+    leftParts.minute === rightParts.minute &&
+    leftParts.hour === rightParts.hour &&
+    leftParts.day === rightParts.day &&
+    leftParts.month === rightParts.month
+  );
+};
