@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LayoutGrid, Loader2, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react';
-import { ADMIN_URL, APP_LAUNCHER_URL, logout, type Session } from '../hooks/useSession.ts';
+import { Box, ChevronDown, LayoutGrid, Loader2, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { ADMIN_URL, APP_LAUNCHER_URL, CLAW3D_URL, logout, type Session } from '../hooks/useSession.ts';
 
 // Kanan atas halaman muka. Sebelum masuk: tombol Login admin (ke /masuk/admin).
 // Setelah masuk: chip email dengan menu
@@ -39,6 +39,16 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
 
   return (
     <div ref={box} className="relative flex items-center gap-2">
+      {session.state === 'in' && session.admin && (
+        <a
+          href={CLAW3D_URL}
+          title="Kantor 3D agen AI (Claw3D)"
+          className={`${btn} max-sm:hidden text-slate-100 bg-slate-900/90 border border-slate-700 hover:border-slate-500 backdrop-blur`}
+        >
+          <Box className="w-3.5 h-3.5 text-indigo-300" />
+          Claw3D
+        </a>
+      )}
       {session.state === 'in' && session.admin && (
         <a
           href={ADMIN_URL}
@@ -88,6 +98,14 @@ export const SessionButton: React.FC<{ session: Session }> = ({ session }) => {
               className="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-indigo-500/50 bg-indigo-600/15 text-indigo-100 hover:border-indigo-400"
             >
               <Users className="w-3.5 h-3.5" /> User member
+            </a>
+          )}
+          {session.admin && (
+            <a
+              href={CLAW3D_URL}
+              className="mt-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:border-indigo-400/60 hover:text-indigo-200"
+            >
+              <Box className="w-3.5 h-3.5" /> Claw3D
             </a>
           )}
           <a

@@ -32,6 +32,8 @@ export function useSession(): Session {
 export const LOGIN_URL = '/masuk';
 // Halaman admin member (khusus ADMIN_EMAIL).
 export const ADMIN_URL = '/masuk/admin';
+// Kantor 3D untuk agen AI (khusus admin, lihat api/claw3d.ts).
+export const CLAW3D_URL = '/masuk/claw3d';
 // Mengakhiri sesi Cloudflare Access (berlaku untuk semua layanan CloudHub).
 export const LOGOUT_URL = '/cdn-cgi/access/logout';
 
