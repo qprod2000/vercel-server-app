@@ -16,6 +16,14 @@ import {
   requestCustomRuntime,
 } from "@/lib/runtime/custom/http";
 import {
+  blockInterruptedCards,
+  delegatedMessageText,
+  type DelegatedTask,
+  type DelegationEvent,
+  parseDelegation,
+  runDelegation,
+} from "@/lib/runtime/custom/delegation";
+import {
   buildAgentHandoffInstruction,
   buildDirectedAgentMessageInstruction,
 } from "@/lib/runtime/agentMessaging";
@@ -254,6 +262,7 @@ export class CustomRuntimeProvider implements RuntimeProvider {
   private sessionsLoaded: Promise<void> | null = null;
   private readonly activeRunsByRunId = new Map<string, ActiveRunRecord>();
   private readonly activeRunIdBySessionKey = new Map<string, string>();
+  private readonly delegationHandlers = new Set<(event: DelegationEvent) => void>();
 
   constructor(
     readonly client: GatewayClient,
@@ -293,6 +302,7 @@ export class CustomRuntimeProvider implements RuntimeProvider {
         for (const session of stored) {
           if (!this.sessions.has(session.sessionKey)) this.sessions.set(session.sessionKey, session);
         }
+        void blockInterruptedCards().catch((error) => console.error("[delegation]", error));
       })
       .catch((error) => {
         this.sessionsLoaded = null;
@@ -358,6 +368,11 @@ export class CustomRuntimeProvider implements RuntimeProvider {
 
   onEvent(handler: (event: EventFrame) => void): () => void {
     return this.client.onEvent(handler);
+  }
+
+  onDelegation(handler: (event: DelegationEvent) => void): () => void {
+    this.delegationHandlers.add(handler);
+    return () => this.delegationHandlers.delete(handler);
   }
 
   onRuntimeEvent(): () => void {
@@ -564,25 +579,31 @@ export class CustomRuntimeProvider implements RuntimeProvider {
     this.saveSessions();
 
     try {
-      const payload = (await requestCustomRuntime({
-        runtimeUrl: this.baseUrl,
-        pathname: "/v1/chat/completions",
-        method: "POST",
-        signal: controller.signal,
-        body: {
-          model: session.model ?? undefined,
-          stream: false,
-          role: resolvedRole,
-          lane: resolvedLane,
-          conversation_id: sessionKey,
-          session_id: sessionKey,
-          messages: session.messages.slice(-MAX_CONTEXT_MESSAGES).map((entry) => ({
-            role: entry.role,
-            content: entry.text,
-          })),
-        },
-      })) as unknown;
-      const assistantText = resolveAssistantTextFromResponse(payload);
+      const messages = session.messages.slice(-MAX_CONTEXT_MESSAGES).map((entry) => ({
+        role: entry.role,
+        content: entry.text,
+      }));
+      const body = {
+        model: session.model ?? undefined,
+        stream: false,
+        role: resolvedRole,
+        lane: resolvedLane,
+        conversation_id: sessionKey,
+        session_id: sessionKey,
+        messages,
+      };
+      const payload = await this.requestCompletion(body, controller.signal);
+      const tasks = parseDelegation(payload);
+      const assistantText = tasks.length
+        ? await this.delegate({
+            tasks,
+            coordinatorId: agentId,
+            runId,
+            body,
+            signal: controller.signal,
+            agents: buildSyntheticAgents(descriptor.state, this.metadata.runtimeName ?? ""),
+          })
+        : resolveAssistantTextFromResponse(payload);
       if (!assistantText) {
         throw new Error("Custom runtime returned an empty assistant response.");
       }
@@ -623,6 +644,89 @@ export class CustomRuntimeProvider implements RuntimeProvider {
         }
       }
     }
+  }
+
+  private requestCompletion(body: Record<string, unknown>, signal: AbortSignal): Promise<unknown> {
+    return requestCustomRuntime({
+      runtimeUrl: this.baseUrl,
+      pathname: "/v1/chat/completions",
+      method: "POST",
+      signal,
+      body,
+    });
+  }
+
+  /** Jalankan tugas dari Koordinator di agen masing-masing, lalu minta Koordinator merangkum. */
+  private async delegate(params: {
+    tasks: DelegatedTask[];
+    coordinatorId: string;
+    runId: string;
+    body: Record<string, unknown>;
+    signal: AbortSignal;
+    agents: SyntheticAgent[];
+  }): Promise<string | null> {
+    const { tasks, signal } = params;
+    const emit = (event: DelegationEvent) => this.delegationHandlers.forEach((handler) => handler(event));
+    const agentName = (agentId: string) =>
+      params.agents.find((agent) => agent.id === agentId)?.name ?? agentId;
+    const onProgress = (text: string) =>
+      emit({ type: "progress", agentId: params.coordinatorId, runId: params.runId, text });
+    const results = await runDelegation({
+      tasks,
+      signal,
+      agentName,
+      onProgress,
+      onEvent: emit,
+      runAgent: (task, message, sessionKey) => this.runDelegatedTask(task, message, sessionKey, signal),
+    });
+    signal.throwIfAborted();
+    try {
+      const text = resolveAssistantTextFromResponse(
+        await this.requestCompletion({ ...params.body, results }, signal)
+      );
+      if (text) return text;
+      throw new Error("jawaban kosong");
+    } catch (error) {
+      if (isAbortLikeError(error)) throw error;
+      // Hasil tim jangan sampai hilang hanya karena rangkumannya gagal.
+      const reason = error instanceof Error ? error.message : String(error);
+      return [
+        `Koordinator gagal merangkum (${reason}). Ini hasil tiap anggota apa adanya.`,
+        ...results.map(
+          (result) =>
+            `### ${agentName(result.agentId)}: ${result.title}\n\n${result.text ?? `Gagal: ${result.error}`}`
+        ),
+      ].join("\n\n");
+    }
+  }
+
+  private async runDelegatedTask(
+    task: DelegatedTask,
+    message: string,
+    sessionKey: string,
+    signal: AbortSignal
+  ): Promise<string> {
+    const session = this.ensureSession(sessionKey, task.agentId, null);
+    const record = (role: SessionMessage["role"], text: string) => {
+      session.updatedAt = Date.now();
+      session.messages.push({ role, text, timestamp: session.updatedAt });
+      this.saveSessions();
+    };
+    record("user", delegatedMessageText(task));
+    // Hanya tugasnya yang dikirim, bukan riwayat chat agen itu dengan pengguna.
+    const payload = await this.requestCompletion(
+      {
+        model: session.model ?? undefined,
+        stream: false,
+        session_id: sessionKey,
+        messages: [{ role: "user", content: message }],
+      },
+      signal
+    );
+    const text = resolveAssistantTextFromResponse(payload);
+    if (!text) throw new Error("Agen tidak memberi jawaban.");
+    record("assistant", text);
+    return text;
   }
 
   private async callAgentsMessage(rawParams: unknown) {

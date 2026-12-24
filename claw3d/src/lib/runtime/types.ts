@@ -1,3 +1,4 @@
+import type { DelegationEvent } from "@/lib/runtime/custom/delegation";
 import type {
   EventFrame,
   GatewayClient,
@@ -106,6 +107,8 @@ export interface RuntimeProvider {
   onGap(handler: (info: GatewayGapInfo) => void): () => void;
   onEvent(handler: (event: EventFrame) => void): () => void;
   onRuntimeEvent(handler: (event: RuntimeEvent) => void): () => void;
+  /** Hanya runtime CloudHub: agen lain yang dijalankan Koordinator. */
+  onDelegation?(handler: (event: DelegationEvent) => void): () => void;
 }
 
 export const hasRuntimeCapability = (

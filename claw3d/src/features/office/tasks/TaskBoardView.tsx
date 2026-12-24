@@ -2,6 +2,8 @@
 
 import type { DragEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import type { AgentState } from "@/features/agents/state/store";
 import type { CronJobSummary } from "@/lib/cron/types";
@@ -166,9 +168,9 @@ export function TaskBoardView({
         ) : null}
       </div>
 
-      <div className={`grid min-h-0 flex-1 overflow-hidden ${selectedCard ? "grid-cols-[minmax(0,1fr)_300px]" : "grid-cols-1"}`}>
+      <div className={`grid min-h-0 flex-1 overflow-hidden ${selectedCard ? (selectedCard.result ? "grid-cols-[minmax(0,1fr)_440px]" : "grid-cols-[minmax(0,1fr)_300px]") : "grid-cols-1"}`}>
         <div className="min-h-0 overflow-auto px-4 py-4">
-          <div className="grid min-w-[700px] grid-cols-5 gap-3">
+          <div className="grid min-w-[900px] grid-cols-5 gap-3">
             {STATUS_ORDER.map((status) => {
               const cards = cardsByStatus[status];
               return (
@@ -227,13 +229,8 @@ export function TaskBoardView({
                               : "border-white/8 bg-black/12 hover:border-cyan-400/20 hover:bg-cyan-500/[0.04]"
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="line-clamp-2 text-sm font-medium text-white/90">
-                              {card.title}
-                            </div>
-                            <span className="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
-                              {card.source.replaceAll("_", " ")}
-                            </span>
+                          <div className="line-clamp-3 break-words text-sm font-medium text-white/90">
+                            {card.title}
                           </div>
                           {card.description ? (
                             <div className="mt-2 line-clamp-3 text-[12px] leading-5 text-white/55">
@@ -242,6 +239,7 @@ export function TaskBoardView({
                           ) : null}
                           <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/38">
                             <span>{card.assignedAgentId ?? "Unassigned"}</span>
+                            <span>{card.source === "delegation" ? "Dari Koordinator" : card.source.replaceAll("_", " ")}</span>
                             {card.runId ? <span>Run linked.</span> : null}
                             {card.playbookJobId ? <span>Playbook linked.</span> : null}
                           </div>
@@ -273,6 +271,16 @@ export function TaskBoardView({
               </button>
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+              {selectedCard.result ? (
+                <div className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
+                    Hasil
+                  </span>
+                  <div className="agent-markdown overflow-x-auto rounded border border-white/10 bg-black/40 px-3 py-2 text-sm text-white">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedCard.result}</ReactMarkdown>
+                  </div>
+                </div>
+              ) : null}
               <label className="flex flex-col gap-1">
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
                   Title

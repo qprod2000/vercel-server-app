@@ -75,6 +75,7 @@ const normalizeTaskRecord = (value: unknown): SharedTaskRecord | null => {
     externalThreadId: trimString(record.externalThreadId) || null,
     lastActivityAt: trimString(record.lastActivityAt) || null,
     notes: normalizeStringArray(record.notes),
+    result: trimString(record.result) || null,
     isArchived: Boolean(record.isArchived),
     isInferred: false,
     history: Array.isArray(record.history)
@@ -218,6 +219,7 @@ export const upsertSharedTask = (
     externalThreadId: task.externalThreadId ?? existing?.externalThreadId ?? null,
     lastActivityAt: task.lastActivityAt ?? existing?.lastActivityAt ?? nowIso,
     notes,
+    result: truncateField(task.result ?? existing?.result ?? "", MAX_DESCRIPTION_LENGTH) || null,
     isArchived: task.isArchived ?? existing?.isArchived ?? false,
     isInferred: false,
     history: [],
