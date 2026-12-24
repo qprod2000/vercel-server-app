@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,22 +7,32 @@ export const metadata: Metadata = {
   description: "Focused operator studio for the OpenClaw gateway.",
 };
 
-const display = Bebas_Neue({
+// Disimpan di repo: build tidak boleh gagal hanya karena Google Fonts tidak terjangkau.
+const display = localFont({
   variable: "--font-display",
-  weight: "400",
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/bebas-neue-latin-400-normal.woff2", weight: "400", style: "normal" },
+  ],
 });
 
-const sans = IBM_Plex_Sans({
+const sans = localFont({
   variable: "--font-sans",
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/ibm-plex-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/ibm-plex-sans-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/ibm-plex-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/ibm-plex-sans-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
 });
 
-const mono = IBM_Plex_Mono({
+const mono = localFont({
   variable: "--font-mono",
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/ibm-plex-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/ibm-plex-mono-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
+  adjustFontFallback: false,
 });
 
 export default function RootLayout({
