@@ -11,7 +11,9 @@ Salinan [Claw3D](https://github.com/iamlukethedev/Claw3D) (MIT, commit `51337f7`
 
 Agen dan promptnya ada di `../src/data/claw3dAgents.ts`. Modelnya dari env `CLAW3D_MODELS`.
 
-Belum tersedia: gateway OpenClaw/Hermes (WebSocket), GitHub, Jira, suara, browser preview, dan unggah file. Agen hanya membalas teks, tanpa tool.
+Belum tersedia: gateway OpenClaw/Hermes (WebSocket), GitHub, Jira, suara, browser preview, dan unggah file. Agen bisa mencari dan membaca web (Exa, `../src/lib/webSearch.ts`), selain itu hanya membalas teks.
+
+Agen **Analis** membaca sinyal Quant Lab setiap kali chat (`../src/lib/quantLab.ts`, server ke server dengan token OIDC Vercel) dan menulis rekomendasi. Tabel "Data asli quant-lab" di bawah jawabannya disusun kode, bukan model. Jumlah dan nilai rupiah kepemilikan tidak dikirim ke model.
 
 ```bash
 npm ci && npm run typecheck   # di folder ini
