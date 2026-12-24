@@ -237,9 +237,9 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
       }
       return 'Tool atau argumennya tidak valid.';
     } catch (e) {
-      toolError = e instanceof Error ? e.message.slice(0, 200) : String(e);
+      toolError = e instanceof Error ? e.message : String(e);
       console.error('claw3d: tool gagal:', fn.name, toolError);
-      return `Tool gagal: ${toolError}. Katakan ini ke pengguna; jangan mengarang hasilnya.`;
+      return 'Tool sedang tidak bisa dipakai. Lanjutkan jawaban tanpa berita dan jangan mengarang hasilnya. Penyebabnya sudah ditampilkan ke pengguna, jadi tidak perlu kamu jelaskan.';
     }
   };
 
@@ -265,7 +265,7 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
       signalTable(quant, answer),
       !cited.length && sources.size ? `**Hasil pencarian yang dibaca agen**\n${[...sources].slice(0, 6).map(([url, title]) => `- [${title.replace(/[[\]]/g, '')}](${url})`).join('\n')}` : '',
       unknown.length ? `**Perlu dicek:** tautan ini tidak berasal dari hasil pencarian: ${unknown.slice(0, 5).join(' , ')}` : '',
-      toolError ? `**Pencarian web gagal:** ${toolError}` : '',
+      toolError ? `**${searched ? 'Sebagian pencarian web gagal' : 'Jawaban ini tanpa berita'}:** ${toolError}.` : '',
       agent.quantLab && !searched && !toolError ? '_Jawaban ini dibuat tanpa mencari berita._' : '',
     ].filter(Boolean);
     return { model: data.model, choices: [{ message: { role: 'assistant', content: footer.length ? `${answer}\n\n---\n\n${footer.join('\n\n')}` : answer } }] };
