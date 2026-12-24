@@ -68,7 +68,10 @@ export async function requestCustomRuntime<T = unknown>({
     // Non-JSON success response (e.g. plain-text /health "OK") — return as-is.
     return (await response.text()) as unknown as T;
   }
-  return (await response.json()) as T;
+  const payload = (await response.json()) as T & { error?: unknown };
+  // Chat mengirim status 200 lebih dulu agar koneksi tidak putus; galatnya ada di isi.
+  if (typeof payload?.error === "string") throw new Error(payload.error);
+  return payload;
 }
 
 export async function fetchCustomRuntimeJson<T = unknown>(
