@@ -52,6 +52,9 @@ function schedule(delay: number) {
 }
 
 function flush(): Promise<void> {
+  // Tanpa ini, blok async di bawah selesai seketika, `finally` berjalan sebelum `flushing`
+  // terisi, dan semua penyimpanan berikutnya macet.
+  if (dirty.size === 0) return flushing ?? Promise.resolve();
   flushing ??= (async () => {
     try {
       while (dirty.size > 0) {

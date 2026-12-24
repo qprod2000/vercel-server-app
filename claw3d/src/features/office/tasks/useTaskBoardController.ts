@@ -15,6 +15,7 @@ import {
   taskBoardReducer,
 } from "@/features/office/tasks/taskBoardState";
 import {
+  DELEGATED_PREFIX,
   defaultTaskBoardPreference,
   isTaskBoardStatus,
   type TaskBoardCard,
@@ -113,7 +114,7 @@ const CONVERSATIONAL_QUESTION_RE =
 export const isActionableTaskRequest = (value: string): boolean => {
   const text = normalizeTaskRequestText(value);
   if (!text) return false;
-  if (isHeartbeatPrompt(text)) return false;
+  if (isHeartbeatPrompt(text) || text.startsWith(DELEGATED_PREFIX)) return false;
 
   const normalized = text.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -163,6 +164,7 @@ const makeCard = (
     externalThreadId: input.externalThreadId ?? null,
     lastActivityAt: input.lastActivityAt ?? null,
     notes: input.notes ? [...input.notes] : [],
+    result: input.result ?? null,
     isArchived: input.isArchived ?? false,
     isInferred: input.isInferred ?? false,
   };
@@ -308,6 +310,7 @@ const buildCardFromSharedTaskRecord = (
     lastActivityAt:
       task.lastActivityAt ?? existing?.lastActivityAt ?? task.updatedAt,
     notes: task.notes ?? existing?.notes ?? [],
+    result: task.result ?? existing?.result ?? null,
     isArchived: task.isArchived ?? existing?.isArchived ?? false,
     isInferred: false,
   });
@@ -1157,6 +1160,19 @@ export const useTaskBoardController = ({
     },
     [applySharedTaskRecord],
   );
+
+  // Runtime tanpa event (CloudHub) tidak memberi tahu kapan permintaan selesai. Kartu permintaan
+  // yang belum pernah disentuh dipindahkan ke Done begitu agennya sudah menjawab.
+  useEffect(() => {
+    if (!hydratedRef.current || cronEnabled) return;
+    for (const card of state.cards) {
+      if (card.isArchived || card.status !== "todo" || !card.id.startsWith("history:")) continue;
+      if (card.updatedAt !== card.createdAt) continue;
+      const agent = agents.find((entry) => entry.sessionKey === card.externalThreadId);
+      if (agent?.status !== "idle" || (agent.lastAssistantMessageAt ?? 0) < Date.parse(card.createdAt)) continue;
+      void moveCard(card.id, "done");
+    }
+  }, [agents, cronEnabled, moveCard, state.cards]);
 
   const lastDedupeSnapshotRef = useRef<string | null>(null);
   useEffect(() => {

@@ -2915,6 +2915,53 @@ export function OfficeScreen({
     status,
   ]);
 
+  // Agen yang dijalankan Koordinator: tampilkan bekerja, dan isi chat-nya seperti pesan biasa.
+  useEffect(
+    () =>
+      provider.onDelegation?.((event) => {
+        const agent = stateRef.current.agents.find((entry) => entry.agentId === event.agentId);
+        if (!agent) return;
+        const { agentId, runId } = event;
+        const now = Date.now();
+        if (event.type === "progress") {
+          if (agent.runId === runId) {
+            dispatch({ type: "updateAgent", agentId, patch: { streamText: event.text, lastActivityAt: now } });
+          }
+          return;
+        }
+        const append = (role: "user" | "assistant", line: string) =>
+          dispatch({
+            type: "appendOutput",
+            agentId,
+            line,
+            transcript: { source: "local-send", runId, sessionKey: event.sessionKey, timestampMs: now, role, kind: role },
+          });
+        if (event.type === "start") {
+          append("user", `> ${event.text}`);
+          // Pengguna mungkin sedang chat dengan agen ini; status run-nya jangan ditimpa.
+          if (agent.status !== "running") {
+            dispatch({
+              type: "updateAgent",
+              agentId,
+              patch: { status: "running", runId, runStartedAt: now, streamText: "", sessionCreated: true, lastUserMessage: event.text, lastActivityAt: now },
+            });
+          }
+          return;
+        }
+        append("assistant", event.text ?? `Error: ${event.error}`);
+        dispatch({
+          type: "updateAgent",
+          agentId,
+          patch: {
+            lastActivityAt: now,
+            ...(event.text ? { lastResult: event.text, latestPreview: event.text, lastAssistantMessageAt: now } : {}),
+            ...(agent.runId === runId ? { status: event.error ? ("error" as const) : ("idle" as const), runId: null, runStartedAt: null, streamText: null } : {}),
+          },
+        });
+      }),
+    [dispatch, provider],
+  );
+
   useEffect(() => {
     if (status !== "connected" || !agentsLoaded) return;
     const intervalId = window.setInterval(() => {

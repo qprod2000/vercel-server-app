@@ -11,6 +11,8 @@ Salinan [Claw3D](https://github.com/iamlukethedev/Claw3D) (MIT, commit `51337f7`
 
 Agen dan promptnya ada di `../src/data/claw3dAgents.ts`. Modelnya dari env `CLAW3D_MODELS`.
 
+**Koordinator** bisa membagi tugas (tool `bagi_tugas`, paling banyak 5). Server hanya mengirim daftarnya; browser yang menjalankan tiap agen (`src/lib/runtime/custom/delegation.ts`), mencatat kartunya di kanban, lalu meminta Koordinator merangkum. Halaman harus tetap terbuka sampai selesai; kartu yang terputus dipindahkan ke Blocked.
+
 Belum tersedia: gateway OpenClaw/Hermes (WebSocket), GitHub, Jira, suara, browser preview, dan unggah file. Agen bisa mencari dan membaca web (Exa, `../src/lib/webSearch.ts`), selain itu hanya membalas teks.
 
 Agen **Analis** membaca sinyal Quant Lab setiap kali chat (`../src/lib/quantLab.ts`, server ke server dengan token OIDC Vercel) dan menulis rekomendasi. Tabel "Data asli quant-lab" di bawah jawabannya disusun kode, bukan model. Jumlah dan nilai rupiah kepemilikan tidak dikirim ke model.

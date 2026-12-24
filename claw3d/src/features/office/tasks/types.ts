@@ -14,8 +14,12 @@ export const TASK_BOARD_SOURCES = [
   "openclaw_event",
   "claw3d_manual",
   "playbook",
+  "delegation",
   "fallback_inferred",
 ] as const;
+
+/** Awal pesan tugas dari Koordinator di chat agen; kartunya sudah dibuat saat dibagikan. */
+export const DELEGATED_PREFIX = "Tugas dari Koordinator:";
 
 export type TaskBoardSource = (typeof TASK_BOARD_SOURCES)[number];
 
@@ -35,6 +39,8 @@ export type TaskBoardCard = {
   externalThreadId: string | null;
   lastActivityAt: string | null;
   notes: string[];
+  /** Jawaban agen untuk tugas dari Koordinator (Markdown). */
+  result?: string | null;
   isArchived: boolean;
   isInferred: boolean;
 };
