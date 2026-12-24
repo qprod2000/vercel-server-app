@@ -19,7 +19,9 @@ import { readPage, searchWeb, sourcesOf } from '../src/lib/webSearch.ts';
 
 const MAX_STATE_BYTES = 2_000_000;
 const MAX_CHAT_CHARS = 200_000;
-const MAX_TOKENS = 4000;
+const MAX_TOKENS = 8000;
+/** Model gratis kadang membalas kosong (jatahnya habis untuk berpikir), jadi diulang. */
+const MAX_EMPTY_RETRIES = 2;
 const MAX_TOOL_ROUNDS = 4;
 const MAX_TOOL_CALLS = 8;
 const MAX_TASKS = 5;
@@ -291,6 +293,7 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
   let searched = 0;
   let calls = 0;
   let toolError = '';
+  let empty = 0;
   // Hasil sudah ada: tinggal merangkum, tanpa membagi tugas lagi.
   const tools = agent.delegates && !run.results.length ? [...TOOLS, DELEGATE_TOOL] : TOOLS;
 
@@ -320,8 +323,8 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
   };
 
   for (let round = 0; ; round++) {
-    const last = round >= MAX_TOOL_ROUNDS;
-    const data = await complete(run, messages, tools, last);
+    const last = round >= MAX_TOOL_ROUNDS || empty > 0;
+    const data = await complete(run, messages, tools, last, empty > 0);
     const choice = Array.isArray(data.choices) && isObj(data.choices[0]) ? data.choices[0] : {};
     const message = isObj(choice.message) ? choice.message : {};
     const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls.filter(isObj) : [];
@@ -336,7 +339,12 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
     }
 
     const answer = typeof message.content === 'string' ? message.content.trim() : '';
-    if (!answer) throw new ChatError('Model tidak memberi jawaban. Coba kirim lagi.');
+    if (!answer) {
+      console.error('claw3d: jawaban kosong:', agent.id, data.model, choice.finish_reason, `putaran ${round}`);
+      if (++empty > MAX_EMPTY_RETRIES) throw new ChatError('Model tidak memberi jawaban. Coba kirim lagi.');
+      if (empty === 1) messages.push({ role: 'user', content: 'Tulis jawaban akhirnya sekarang, memakai informasi yang sudah ada di atas.' });
+      continue;
+    }
     for (const m of run.messages) for (const url of urlsIn(String(m.content))) known.add(url);
     // Tautan yang sudah ditandai "Perlu dicek" di hasil tim tetap dianggap tidak dikenal.
     for (const r of run.results) for (const line of r.text.match(/^\*\*Perlu dicek:.*$/gm) ?? []) for (const url of urlsIn(line)) known.delete(url);
@@ -356,7 +364,7 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
 
 const urlsIn = (text: string) => [...new Set((text.match(/https?:\/\/[^\s<>()[\]"'`|*]+/g) ?? []).map((u) => u.replace(/[.,;:!?]+$/, '')))];
 
-async function complete({ key, order, signal }: Run, messages: Json[], tools: Json[], last: boolean): Promise<Json> {
+async function complete({ key, order, signal }: Run, messages: Json[], tools: Json[], last: boolean, retry: boolean): Promise<Json> {
   let res: Response;
   try {
     res = await fetch(`${process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1'}/chat/completions`, {
@@ -364,7 +372,7 @@ async function complete({ key, order, signal }: Run, messages: Json[], tools: Js
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'x-title': 'CloudHub Claw3D' },
       body: JSON.stringify({
         ...(order.length > 1 ? { models: order } : { model: order[0] }),
-        max_tokens: MAX_TOKENS,
+        max_tokens: retry ? 2 * MAX_TOKENS : MAX_TOKENS,
         messages,
         tools,
         tool_choice: last ? 'none' : 'auto',
