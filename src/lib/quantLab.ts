@@ -68,8 +68,10 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Tabel sinyal asli untuk aset yang disebut di jawaban, disusun kode agar angkanya tidak bisa salah kutip. */
 export function signalTable(items: QuantItem[], answer: string): string {
   const mentioned = items.filter((i) => {
+    // Kode saham dan kripto harus persis huruf besar: kata "ada" bukan ADAUSDT.
+    const flags = i.cls === 'fund' || i.cls === 'gold' ? 'iu' : 'u';
     const names = [i.symbol, i.symbol.replace(/\.JK$|USDT$/, ''), ...(i.cls === 'fund' && i.name ? [i.name] : [])];
-    return names.some((n) => n && new RegExp(`(?<![\\p{L}\\d])${escape(n)}(?![\\p{L}\\d])`, 'iu').test(answer));
+    return names.some((n) => n && new RegExp(`(?<![\\p{L}\\d])${escape(n)}(?![\\p{L}\\d])`, flags).test(answer));
   });
   if (!mentioned.length) return '';
   const cell = (s: string) => s.replace(/\|/g, '/');
