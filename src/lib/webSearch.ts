@@ -8,6 +8,18 @@ const RESULTS = 5;
 const MAX_RESULT_CHARS = 1800;
 const MAX_PAGE_CHARS = 9000;
 
+/** Galat Exa berisi iklan dan petunjuk untuk pengembang; pengguna cukup tahu sebab dan solusinya. */
+function explain(message: string, hasKey: boolean): string {
+  console.error('exa:', message.slice(0, 500));
+  if (/rate limit|\b429\b/i.test(message)) {
+    return hasKey ? 'batas pencarian Exa tercapai, coba lagi sebentar lagi' : 'batas pencarian gratis tanpa key habis, isi EXA_API_KEY di Vercel (project vercel-server-app)';
+  }
+  if (/\b(402|credits?)\b/i.test(message)) return 'kredit Exa habis';
+  if (/\b(401|403)\b|api key/i.test(message)) return 'EXA_API_KEY ditolak Exa';
+  if (/abort|time(d )?\s?out/i.test(message)) return 'Exa terlalu lama menjawab';
+  return 'Exa sedang bermasalah';
+}
+
 async function callExa(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<string> {
   const key = (process.env.EXA_API_KEY ?? '').trim();
   const limit = AbortSignal.any([signal, AbortSignal.timeout(25_000)]);
@@ -27,8 +39,10 @@ async function callExa(name: string, args: Record<string, unknown>, signal: Abor
       .map((p: { type: string; text?: string }) => (p.type === 'text' ? (p.text ?? '') : ''))
       .join('\n')
       .trim();
-    if (result.isError) throw new Error(text.slice(0, 200) || 'Exa menolak permintaan');
+    if (result.isError) throw new Error(text || 'Exa menolak permintaan');
     return text;
+  } catch (e) {
+    throw new Error(explain(e instanceof Error ? e.message : String(e), Boolean(key)));
   } finally {
     await client.close().catch(() => {});
   }
