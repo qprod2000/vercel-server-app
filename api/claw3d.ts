@@ -13,8 +13,9 @@ import { CLAW3D_AGENTS, type Claw3dAgent } from '../src/data/claw3dAgents.ts';
 import { verifyAccess } from '../src/lib/access.ts';
 import { loadState, saveState, STATE_FILES } from '../src/lib/claw3dState.ts';
 import { sameOrigin } from '../src/lib/htmlPage.ts';
+import { carryOpinions, markOpinions, OPINION, OPINION_NOTE } from '../src/lib/figures.ts';
 import { isAdmin } from '../src/lib/mail.ts';
-import { loadQuantLab, quantContext, signalTable, type QuantItem } from '../src/lib/quantLab.ts';
+import { loadQuantLab, mentionedIn, quantBlocks, quantContext, signalTable, type QuantItem } from '../src/lib/quantLab.ts';
 import { readPage, searchWeb, sourcesOf } from '../src/lib/webSearch.ts';
 
 const MAX_STATE_BYTES = 2_000_000;
@@ -268,7 +269,7 @@ const resultsPrompt = (results: TaskResult[]) =>
 
 ${results.map((r, i) => `### Tugas ${i + 1}, ${r.agent}: ${r.title}\n${r.error ? `GAGAL: ${r.error}` : r.text}`).join('\n\n')}
 
-Jawab permintaanku memakai hasil ini. Mulai dari kesimpulan, pertahankan angka, tanggal, dan tautan sumbernya apa adanya, dan sebutkan bila hasilnya bertentangan atau ada tugas yang gagal. Jangan menambah fakta yang tidak ada di hasil. Kode atau teks jadi yang diminta harus disalin utuh.`;
+Jawab permintaanku memakai hasil ini. Mulai dari kesimpulan, pertahankan angka, tanggal, dan tautan sumbernya apa adanya, pertahankan tanda ${OPINION} di belakang angkanya, dan sebutkan bila hasilnya bertentangan atau ada tugas yang gagal. Jangan menambah fakta yang tidak ada di hasil. Kode atau teks jadi yang diminta harus disalin utuh.`;
 
 type Run = {
   key: string;
@@ -302,6 +303,7 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
   const messages: Json[] = [{ role: 'system', content: system }, ...run.messages];
   const sources = new Map<string, string>();
   const known = new Set<string>();
+  const read: string[] = [];
   let searched = 0;
   let calls = 0;
   let toolError = '';
@@ -320,11 +322,13 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
         searched++;
         for (const s of sourcesOf(text)) sources.set(s.url, s.title);
         for (const url of urlsIn(text)) known.add(url);
+        read.push(text);
         return text || 'Tidak ada hasil.';
       }
       if (fn.name === 'baca_halaman' && typeof args.url === 'string' && /^https?:\/\//.test(args.url)) {
         const text = await readPage(args.url, signal);
         for (const url of [args.url, ...urlsIn(text)]) known.add(url);
+        read.push(text);
         return text || 'Halaman kosong.';
       }
       return 'Tool atau argumennya tidak valid.';
@@ -359,19 +363,28 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
       continue;
     }
 
-    const answer = typeof message.content === 'string' ? message.content.trim() : '';
-    if (!answer) {
+    const draft = typeof message.content === 'string' ? message.content.trim() : '';
+    if (!draft) {
       console.error('claw3d: jawaban kosong:', agent.id, data.model, choice.finish_reason, `putaran ${round}`);
       if (++empty > MAX_EMPTY_RETRIES) throw new ChatError('Model tidak memberi jawaban. Coba kirim lagi.');
       if (empty === 1) messages.push({ role: 'user', content: 'Tulis jawaban akhirnya sekarang, memakai informasi yang sudah ada di atas.' });
       continue;
     }
-    for (const m of run.messages) for (const url of urlsIn(String(m.content))) known.add(url);
+    const given = run.messages.map((m) => String(m.content));
+    // Jawaban lama Analis bukan sumber, dan angka aset lain tidak membuktikan angka aset yang dibahas.
+    const asked = run.messages.filter((m) => m.role === 'user').map((m) => String(m.content));
+    const topic = mentionedIn(quant, draft);
+    const facts = quantBlocks(quant).filter((_, i) => !topic.length || topic.includes(quant[i]));
+    const answer = agent.quantLab
+      ? markOpinions(draft, [...facts, ...asked, ...read])
+      : carryOpinions(draft, given.filter((text) => text.includes(OPINION)).slice(-1));
+    for (const text of given) for (const url of urlsIn(text)) known.add(url);
     // Tautan yang sudah ditandai "Perlu dicek" di hasil tim tetap dianggap tidak dikenal.
     for (const r of run.results) for (const line of r.text.match(/^\*\*Perlu dicek:.*$/gm) ?? []) for (const url of urlsIn(line)) known.delete(url);
     const cited = urlsIn(answer);
     const unknown = cited.filter((url) => !known.has(url));
     const footer = [
+      answer.includes(OPINION) && !answer.includes(OPINION_NOTE) ? OPINION_NOTE : '',
       signalTable(quant, answer),
       run.results.length ? `**Dikerjakan oleh**\n${run.results.map((r) => `- ${r.agent}: ${r.title}${r.error ? ' (gagal)' : ''}`).join('\n')}` : '',
       !cited.length && sources.size ? `**Hasil pencarian yang dibaca agen**\n${[...sources].slice(0, 6).map(([url, title]) => `- [${title.replace(/[[\]]/g, '')}](${url})`).join('\n')}` : '',

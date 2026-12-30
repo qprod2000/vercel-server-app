@@ -44,7 +44,10 @@ const price = (i: QuantItem, v: number | null | undefined) => `${i.currency === 
  * Data Quant Lab sebagai teks untuk prompt. Jumlah dan nilai rupiah kepemilikan sengaja tidak
  * ikut, karena model gratis di OpenRouter bisa menyimpan isi percakapan; cukup porsi dan persen.
  */
-export function quantContext(items: QuantItem[]): string {
+export const quantContext = (items: QuantItem[]) => quantBlocks(items).join('\n');
+
+/** Isi quantContext per aset, seurut `items`. */
+export function quantBlocks(items: QuantItem[]): string[] {
   const total = items.reduce((n, i) => n + (i.position?.valueIdr ?? 0), 0);
   return items
     .map((i) => {
@@ -59,27 +62,31 @@ export function quantContext(items: QuantItem[]): string {
         ...(i.potential.tags.length ? [`  Penanda: ${i.potential.tags.join(', ')}`] : []),
         ...(i.note ? [`  Catatan: ${i.note}`] : []),
       ].join('\n');
-    })
-    .join('\n');
+    });
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Tabel sinyal asli untuk aset yang disebut di jawaban, disusun kode agar angkanya tidak bisa salah kutip. */
-export function signalTable(items: QuantItem[], answer: string): string {
-  const mentioned = items.filter((i) => {
+/** Aset Quant Lab yang disebut di sebuah teks. */
+export function mentionedIn(items: QuantItem[], text: string): QuantItem[] {
+  return items.filter((i) => {
     // Kode saham dan kripto harus persis huruf besar: kata "ada" bukan ADAUSDT.
     const flags = i.cls === 'fund' || i.cls === 'gold' ? 'iu' : 'u';
     const names = [i.symbol, i.symbol.replace(/\.JK$|USDT$/, ''), ...(i.cls === 'fund' && i.name ? [i.name] : [])];
-    return names.some((n) => n && new RegExp(`(?<![\\p{L}\\d])${escape(n)}(?![\\p{L}\\d])`, flags).test(answer));
+    return names.some((n) => n && new RegExp(`(?<![\\p{L}\\d])${escape(n)}(?![\\p{L}\\d])`, flags).test(text));
   });
+}
+
+/** Tabel sinyal asli untuk aset yang disebut di jawaban, disusun kode agar angkanya tidak bisa salah kutip. */
+export function signalTable(items: QuantItem[], answer: string): string {
+  const mentioned = mentionedIn(items, answer);
   if (!mentioned.length) return '';
   const cell = (s: string) => s.replace(/\|/g, '/');
   return [
     '**Data asli quant-lab**',
     '',
-    '| Aset | Sinyal | Harga | Data per |',
-    '|---|---|---|---|',
-    ...mentioned.map((i) => `| ${cell(i.symbol)} | ${i.signal.action} | ${price(i, i.price)} | ${i.asOf ?? '-'} |`),
+    '| Aset | Sinyal | Harga | Pemicu | Data per |',
+    '|---|---|---|---|---|',
+    ...mentioned.map((i) => `| ${cell(i.symbol)} | ${i.signal.action} | ${price(i, i.price)} | ${cell(i.signal.trigger) || '-'} | ${i.asOf ?? '-'} |`),
   ].join('\n');
 }
