@@ -23,7 +23,7 @@ export type DelegationEvent =
   | { type: "progress"; agentId: string; runId: string; text: string };
 
 // Satu giliran agen paling lama 4 menit di server; lewat dari ini kartunya pasti terputus.
-const STALE_MS = 6 * 60_000;
+export const STALE_MS = 6 * 60_000;
 // Seluruh kanban disimpan sebagai satu dokumen (maks 2 MB); teks lengkap ada di chat agen.
 const MAX_CARD_RESULT = 4_000;
 

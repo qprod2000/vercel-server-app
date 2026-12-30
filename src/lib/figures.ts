@@ -17,6 +17,9 @@ const PRICE = `${CURRENCY}${NUM}(?:${DASH}(?:${CURRENCY})?${NUM})?${UNIT}`;
 const PERCENT = String.raw`(?<![\d.,])${NUM}(?:\s?%?${DASH}${NUM})?\s?(?:%|persen(?!\p{L})|percent(?!\p{L}))`;
 const MARK = String.raw`(?:[*_]{0,3}\s?\(pendapat Analis\))`;
 
+// Model menulis juga "-15% dari harga beli (pendapat Analis)": tandanya tetap milik angka itu.
+const NEAR = String.raw`[^\n;|()\d]{0,60}?`;
+
 /** "1.394,54", "1,394.54", "1.050", dan "6,75" menjadi angka. */
 function parse(raw: string): { value: number; digits: number } {
   const last = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','));
@@ -73,11 +76,13 @@ function mark(answer: string, isOpinion: (figure: Figure) => boolean): string {
 /** Tandai angka yang tidak ada di sumber. */
 export function markOpinions(answer: string, sources: string[]): string {
   const { percents, others } = sourceNumbers(sources);
-  return mark(answer, ({ percent, values }) => {
+  const marked = mark(answer, ({ percent, values }) => {
     const pool = percent ? percents : others;
     // Rentang seperti 3–5% harus persis; satu angka boleh hasil pembulatan sumbernya.
     return !values.every((v) => pool.some((s) => (values.length > 1 ? s === v.value : near(s, v))));
   });
+  // Tanda dari kode dan dari model untuk angka yang sama cukup satu.
+  return marked.replace(new RegExp(`(\\(pendapat Analis\\)${NEAR})\\s\\(pendapat Analis\\)`, 'giu'), '$1');
 }
 
 /** Tanda yang ditulis model sendiri, termasuk "(24 Nov 2026, pendapat Analis)". */
@@ -91,7 +96,7 @@ export function carryOpinions(answer: string, inputs: string[]): string {
   const key = (percent: boolean, values: Figure['values']) => `${percent}:${values.map((v) => v.value).join('-')}`;
   const marked = new Set<string>();
   for (const text of inputs) {
-    for (const [, figure] of text.matchAll(new RegExp(`(${PRICE}|${PERCENT})(?:\\*\\*)?${MARK}`, 'giu'))) {
+    for (const [, figure] of text.matchAll(new RegExp(`(${PRICE}|${PERCENT})(?:\\*\\*)?${NEAR}${MARK}`, 'giu'))) {
       marked.add(key(!new RegExp(`^${CURRENCY}`, 'iu').test(figure), numbersIn(figure)));
     }
   }
