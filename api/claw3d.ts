@@ -209,9 +209,9 @@ const DELEGATE_TOOL = {
               agen: { type: 'string', enum: CLAW3D_AGENTS.filter((a) => !a.delegates).map((a) => a.id) },
               judul: { type: 'string', description: 'Judul singkat untuk kartu kanban' },
               instruksi: { type: 'string', description: 'Instruksi lengkap yang bisa dipahami tanpa melihat percakapan' },
-              butuh_hasil: { type: 'array', items: { type: 'integer' }, description: 'Nomor tugas sebelumnya (mulai dari 1) yang hasilnya diperlukan' },
+              butuh_hasil: { type: 'array', items: { type: 'integer' }, description: 'Nomor tugas sebelumnya (mulai dari 1) yang hasilnya diperlukan. Tugas ini menunggu dan menerima hasilnya. Isi [] bila tidak perlu, supaya dikerjakan bersamaan.' },
             },
-            required: ['agen', 'judul', 'instruksi'],
+            required: ['agen', 'judul', 'instruksi', 'butuh_hasil'],
           },
         },
       },
@@ -219,6 +219,10 @@ const DELEGATE_TOOL = {
     },
   },
 };
+
+/** Nomor tugas yang disebut di instruksi: "hasil tugas 1", "Tugas 1 dan 2". */
+const taskNumbersIn = (text: string) =>
+  [...text.matchAll(/\btugas\s+(?:nomor\s+|ke-?\s*)?(\d+(?:(?:\s*(?:,|&|\/|dan|atau))+\s*\d+)*)(?!\d|\.\d)/gi)].flatMap((m) => m[1].match(/\d+/g) ?? []);
 
 type Task = { agentId: string; title: string; instruction: string; needs: number[] };
 
@@ -233,7 +237,11 @@ function parseTasks(args: Json | null): Task[] | string {
     const agent = CLAW3D_AGENTS.find((a) => !a.delegates && (a.id === name || a.name.toLowerCase() === name));
     const instruction = String(t.instruksi ?? '').trim().slice(0, 4000);
     if (!agent || !instruction) return `Tugas ${i + 1} tidak valid: agen harus salah satu dari daftar dan instruksi wajib diisi.`;
-    const needs = (Array.isArray(t.butuh_hasil) ? t.butuh_hasil : []).map((n) => Number(n) - 1).filter((n) => Number.isInteger(n) && n >= 0 && n < i);
+    // Model kadang menulis "pakai hasil tugas 1" tanpa mengisi butuh_hasil. Tanpa keduanya,
+    // lebih aman menunggu semua tugas sebelumnya daripada bekerja tanpa bahan.
+    const listed = Array.isArray(t.butuh_hasil) ? t.butuh_hasil : undefined;
+    const named = [...(listed ?? []), ...taskNumbersIn(instruction)].map((n) => Number(n) - 1).filter((n) => Number.isInteger(n) && n >= 0 && n < i);
+    const needs = listed || named.length ? named : tasks.map((_, n) => n);
     tasks.push({ agentId: agent.id, title: String(t.judul ?? '').trim().slice(0, 120) || instruction.slice(0, 80), instruction, needs: [...new Set(needs)] });
   }
   return tasks;
