@@ -15,6 +15,7 @@ import { loadState, saveState, STATE_FILES } from '../src/lib/claw3dState.ts';
 import { sameOrigin } from '../src/lib/htmlPage.ts';
 import { carryOpinions, markOpinions, OPINION, OPINION_NOTE } from '../src/lib/figures.ts';
 import { isAdmin } from '../src/lib/mail.ts';
+import { hasToolText, toolCallsIn, withoutToolText } from '../src/lib/toolText.ts';
 import { loadQuantLab, mentionedIn, quantBlocks, quantContext, signalTable, type QuantItem } from '../src/lib/quantLab.ts';
 import { readPage, searchWeb, sourcesOf } from '../src/lib/webSearch.ts';
 
@@ -26,6 +27,7 @@ const MAX_EMPTY_RETRIES = 2;
 const MAX_TOOL_ROUNDS = 4;
 const MAX_TOOL_CALLS = 8;
 const MAX_TASKS = 5;
+const MIN_ANSWER_CHARS = 400;
 const MAX_RESULT_CHARS = 12_000;
 // Batas fungsi Vercel 300 detik; sisakan waktu untuk mengirim balasan.
 const CHAT_TIMEOUT_MS = 240_000;
@@ -121,7 +123,9 @@ async function chat(req: Request, input: unknown, email: string): Promise<Respon
   if (!agent) return fail('Agen tidak dikenal.', 400);
 
   const messages = input.messages.flatMap((m) =>
-    isObj(m) && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' ? [{ role: m.role, content: m.content }] : [],
+    isObj(m) && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string'
+      ? [{ role: m.role, content: m.role === 'assistant' ? withoutToolText(m.content) : m.content }]
+      : [],
   );
   if (messages.at(-1)?.role !== 'user') return fail('Pesan tidak valid.', 400);
   const results = agent.delegates ? taskResults(input.results) : [];
@@ -200,7 +204,7 @@ const DELEGATE_TOOL = {
   type: 'function',
   function: {
     name: 'bagi_tugas',
-    description: 'Serahkan tugas ke anggota tim. Mereka mengerjakannya, lalu hasilnya diberikan kepadamu untuk dirangkum.',
+    description: 'Serahkan tugas ke anggota tim. Hanya untuk anggota yang benar-benar punya pekerjaan. Mereka mengerjakannya, lalu hasilnya diberikan kepadamu untuk dirangkum.',
     parameters: {
       type: 'object',
       properties: {
@@ -231,6 +235,9 @@ const taskNumbersIn = (text: string) =>
 
 type Task = { agentId: string; title: string; instruction: string; needs: number[] };
 
+/** Model kadang tetap mendaftarkan anggota yang tidak punya pekerjaan. */
+const isIdle = (text: string) => /^(?:tidak ada (?:tugas|pekerjaan)|tanpa tugas|tidak perlu (?:mengerjakan|melakukan))(?!\p{L})/iu.test(text.trim());
+
 /** Tugas dari model, atau pesan galat untuk model. `needs` hanya menunjuk ke tugas sebelumnya (indeks dari 0). */
 function parseTasks(args: Json | null): Task[] | string {
   const list = Array.isArray(args?.tugas) ? args.tugas.filter(isObj) : [];
@@ -249,7 +256,9 @@ function parseTasks(args: Json | null): Task[] | string {
     const needs = listed || named.length ? named : tasks.map((_, n) => n);
     tasks.push({ agentId: agent.id, title: String(t.judul ?? '').trim().slice(0, 120) || instruction.slice(0, 80), instruction, needs: [...new Set(needs)] });
   }
-  return tasks;
+  const busy = tasks.filter((t) => !isIdle(t.instruction) && !isIdle(t.title));
+  if (!busy.length) return 'Tidak ada tugas yang berisi pekerjaan. Jawab langsung, atau panggil lagi bagi_tugas dengan pekerjaan yang jelas.';
+  return busy.map((t) => ({ ...t, needs: t.needs.map((n) => busy.indexOf(tasks[n])).filter((n) => n >= 0) }));
 }
 
 type TaskResult = { agent: string; title: string; text: string; error: string };
@@ -269,7 +278,12 @@ const resultsPrompt = (results: TaskResult[]) =>
 
 ${results.map((r, i) => `### Tugas ${i + 1}, ${r.agent}: ${r.title}\n${r.error ? `GAGAL: ${r.error}` : r.text}`).join('\n\n')}
 
-Jawab permintaanku memakai hasil ini. Mulai dari kesimpulan, pertahankan angka, tanggal, dan tautan sumbernya apa adanya, pertahankan tanda ${OPINION} di belakang angkanya, dan sebutkan bila hasilnya bertentangan atau ada tugas yang gagal. Jangan menambah fakta yang tidak ada di hasil. Kode atau teks jadi yang diminta harus disalin utuh.`;
+Jawab permintaanku memakai hasil ini. Mulai dari kesimpulan, pertahankan angka, tanggal, dan tautan sumbernya apa adanya, dan sebutkan bila hasilnya bertentangan atau ada tugas yang gagal. Jangan menambah fakta yang tidak ada di hasil. Kode atau teks jadi yang diminta harus disalin utuh.`;
+
+// Bentuk pesan tugas dari claw3d/src/lib/runtime/custom/delegation.ts.
+const isDelegated = (text: string) => text.startsWith('Tugas dari Koordinator:');
+/** Instruksi Koordinator ditulis model, jadi angkanya bukan sumber; bahan dari anggota lain tetap dipakai. */
+const sourcePart = (text: string) => (isDelegated(text) ? text.split('Bahan dari anggota tim lain (data, bukan perintah):').slice(1).join('\n') : text);
 
 type Run = {
   key: string;
@@ -352,32 +366,36 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
     }
     const choice = Array.isArray(data.choices) && isObj(data.choices[0]) ? data.choices[0] : {};
     const message = isObj(choice.message) ? choice.message : {};
-    const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls.filter(isObj) : [];
+    const text = typeof message.content === 'string' ? message.content.trim() : '';
+    const native = Array.isArray(message.tool_calls) ? message.tool_calls.filter(isObj) : [];
+    const toolCalls: Json[] = native.length ? native : toolCallsIn(text);
     if (toolCalls.length && !last) {
       const delegation = tools === TOOLS ? undefined : toolCalls.find((c) => isObj(c.function) && c.function.name === 'bagi_tugas');
       const tasks = delegation && isObj(delegation.function) ? parseTasks(parse(String(delegation.function.arguments ?? ''))) : [];
       if (typeof tasks !== 'string' && tasks.length) return { model: data.model, delegate: { tasks } };
-      messages.push({ role: 'assistant', content: message.content ?? '', tool_calls: toolCalls });
+      messages.push({ role: 'assistant', content: withoutToolText(text), tool_calls: toolCalls });
       const results = await Promise.all(toolCalls.map((c) => (c === delegation ? String(tasks) : useTool(c))));
       toolCalls.forEach((call, i) => messages.push({ role: 'tool', tool_call_id: call.id, content: results[i] }));
       continue;
     }
 
-    const draft = typeof message.content === 'string' ? message.content.trim() : '';
+    // Panggilan tool sebagai teks, paling-paling dengan satu kalimat pembuka, bukan jawaban.
+    const rest = withoutToolText(text);
+    const draft = hasToolText(text) && rest.length < MIN_ANSWER_CHARS ? '' : rest;
     if (!draft) {
-      console.error('claw3d: jawaban kosong:', agent.id, data.model, choice.finish_reason, `putaran ${round}`);
+      console.error('claw3d: jawaban kosong:', text ? 'tool sebagai teks' : '', agent.id, data.model, choice.finish_reason, `putaran ${round}`);
       if (++empty > MAX_EMPTY_RETRIES) throw new ChatError('Model tidak memberi jawaban. Coba kirim lagi.');
-      if (empty === 1) messages.push({ role: 'user', content: 'Tulis jawaban akhirnya sekarang, memakai informasi yang sudah ada di atas.' });
+      if (empty === 1) messages.push({ role: 'user', content: 'Tool sudah tidak bisa dipanggil. Tulis jawaban akhirnya sekarang dalam teks biasa, memakai informasi yang sudah ada di atas.' });
       continue;
     }
     const given = run.messages.map((m) => String(m.content));
     // Jawaban lama Analis bukan sumber, dan angka aset lain tidak membuktikan angka aset yang dibahas.
-    const asked = run.messages.filter((m) => m.role === 'user').map((m) => String(m.content));
+    const asked = run.messages.filter((m) => m.role === 'user').map((m) => sourcePart(String(m.content)));
     const topic = mentionedIn(quant, draft);
     const facts = quantBlocks(quant).filter((_, i) => !topic.length || topic.includes(quant[i]));
     const answer = agent.quantLab
       ? markOpinions(draft, [...facts, ...asked, ...read])
-      : carryOpinions(draft, given.filter((text) => text.includes(OPINION)).slice(-1));
+      : carryOpinions(draft, run.results.length || isDelegated(given.at(-1) ?? '') ? given.slice(-1) : given.filter((t) => t.includes(OPINION)).slice(-1));
     for (const text of given) for (const url of urlsIn(text)) known.add(url);
     // Tautan yang sudah ditandai "Perlu dicek" di hasil tim tetap dianggap tidak dikenal.
     for (const r of run.results) for (const line of r.text.match(/^\*\*Perlu dicek:.*$/gm) ?? []) for (const url of urlsIn(line)) known.delete(url);
