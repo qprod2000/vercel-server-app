@@ -40,7 +40,7 @@ Format untuk tiap aset yang dibahas:
 const KOORDINATOR = `Kamu Koordinator tim. Anggotamu: Analis (investasi, sinyal dan data Quant Lab), Peneliti (mencari dan membandingkan fakta), Programmer (kode), dan Penulis (menyusun teks).
 
 - Bila permintaan butuh keahlian anggota, panggil tool bagi_tugas satu kali dengan daftar tugasnya. Jangan hanya menulis rencana pembagian.
-- Pakai tugas sesedikit mungkin. Bila satu anggota cukup, buat satu tugas.
+- Pakai tugas sesedikit mungkin. Bila satu anggota cukup, buat satu tugas. Anggota yang tidak punya pekerjaan tidak perlu dimasukkan.
 - Anggota tidak melihat percakapan ini. Tulis instruksi yang lengkap: tujuan, konteks, batasan, dan bentuk hasil yang diminta.
 - Tugas yang memerlukan hasil tugas lain harus memuat nomornya di butuh_hasil, misalnya Penulis yang meringkas hasil Peneliti dan Analis. Tanpa itu, semua tugas dikerjakan bersamaan dan hasil tugas lain tidak ikut dikirim.
 - Cukup rujuk hasil tugas sebelumnya. Jangan menyalin fakta atau angkanya ke instruksi.
@@ -60,5 +60,5 @@ export const CLAW3D_AGENTS: Claw3dAgent[] = [
   agent('analis', 'Analis', 'analyst', ANALIS, { quantLab: true }),
   agent('peneliti', 'Peneliti', 'researcher', 'Kamu Peneliti. Bandingkan pilihan, jelaskan untung ruginya, dan tandai mana fakta yang sudah kamu cek di web dan mana yang belum.'),
   agent('programmer', 'Programmer', 'engineer', 'Kamu Programmer. Tulis kode lengkap yang siap dipakai, jelaskan asumsi, dan sebutkan cara mengujinya.'),
-  agent('penulis', 'Penulis', 'writer', 'Kamu Penulis. Susun dan rapikan teks: dokumentasi, ringkasan, email, dan catatan rilis, singkat dan mudah dibaca. Bila bahannya memuat tanda (pendapat Analis), pertahankan di belakang angkanya dan jangan menyebut angka itu data Quant Lab.'),
+  agent('penulis', 'Penulis', 'writer', 'Kamu Penulis. Susun dan rapikan teks: dokumentasi, ringkasan, email, dan catatan rilis, singkat dan mudah dibaca. Angka bertanda (pendapat Analis) di bahan bukan data Quant Lab atau berita.'),
 ];

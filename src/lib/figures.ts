@@ -5,7 +5,7 @@
 export const OPINION = '(pendapat Analis)';
 
 export const OPINION_NOTE =
-  '**Pendapat Analis:** angka bertanda _(pendapat Analis)_ tidak ditemukan di data Quant Lab atau berita yang dibaca Analis. Itu perkiraan atau hitungannya sendiri.';
+  '**Pendapat Analis:** angka bertanda _(pendapat Analis)_ tidak ditemukan di data Quant Lab atau berita yang dibaca Analis. Itu perkiraan atau hitungannya sendiri, atau angka dari instruksi tugas yang belum ada sumbernya.';
 
 type Figure = { percent: boolean; values: { value: number; digits: number }[] };
 
@@ -80,7 +80,13 @@ export function markOpinions(answer: string, sources: string[]): string {
   });
 }
 
-/** Pasang kembali tanda yang hilang saat jawaban Analis diringkas agen lain. */
+/** Tanda yang ditulis model sendiri, termasuk "(24 Nov 2026, pendapat Analis)". */
+const withoutMarks = (text: string) => text.replace(/[ \t]*\(pendapat Analis\)/gi, '').replace(/[,;]\s*pendapat Analis(?=\))/gi, '');
+
+/**
+ * Pasang tanda di jawaban agen lain persis seperti di jawaban Analis. Tanda buatan modelnya
+ * dibuang dulu, karena bisa menempel ke angka broker atau berita.
+ */
 export function carryOpinions(answer: string, inputs: string[]): string {
   const key = (percent: boolean, values: Figure['values']) => `${percent}:${values.map((v) => v.value).join('-')}`;
   const marked = new Set<string>();
@@ -89,5 +95,5 @@ export function carryOpinions(answer: string, inputs: string[]): string {
       marked.add(key(!new RegExp(`^${CURRENCY}`, 'iu').test(figure), numbersIn(figure)));
     }
   }
-  return marked.size ? mark(answer, ({ percent, values }) => marked.has(key(percent, values))) : answer;
+  return mark(withoutMarks(answer), ({ percent, values }) => marked.has(key(percent, values)));
 }
