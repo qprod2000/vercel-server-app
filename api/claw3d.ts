@@ -29,6 +29,8 @@ const MAX_RESULT_CHARS = 12_000;
 // Batas fungsi Vercel 300 detik; sisakan waktu untuk mengirim balasan.
 const CHAT_TIMEOUT_MS = 240_000;
 const HEARTBEAT_MS = 15_000;
+// Satu panggilan model. Bisa ditimpa lewat env supaya mudah diuji.
+const CALL_TIMEOUT_MS = Number(process.env.CLAW3D_CALL_TIMEOUT_MS) || 100_000;
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'private, no-store' } });
 const fail = (error: string, status: number) => reply({ error }, status);
@@ -104,6 +106,8 @@ function parse(text: string): Json | null {
 }
 
 class ChatError extends Error {}
+/** Model gratis bisa sangat lambat; panggilan ulang biasanya mendapat model lain. */
+class SlowError extends ChatError {}
 
 async function chat(req: Request, input: unknown, email: string): Promise<Response> {
   const key = (process.env.OPENROUTER_API_KEY ?? '').trim();
@@ -302,6 +306,7 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
   let calls = 0;
   let toolError = '';
   let empty = 0;
+  let slow = false;
   // Hasil sudah ada: tinggal merangkum, tanpa membagi tugas lagi.
   const tools = agent.delegates && !run.results.length ? [...TOOLS, DELEGATE_TOOL] : TOOLS;
 
@@ -331,8 +336,16 @@ async function runAgent(req: Request, run: Run): Promise<unknown> {
   };
 
   for (let round = 0; ; round++) {
-    const last = round >= MAX_TOOL_ROUNDS || empty > 0;
-    const data = await complete(run, messages, tools, last, empty > 0);
+    const last = round >= MAX_TOOL_ROUNDS || empty > 0 || (slow && calls > 0);
+    let data: Json;
+    try {
+      data = await complete(run, messages, tools, last, empty > 0);
+    } catch (e) {
+      if (!(e instanceof SlowError) || slow) throw e;
+      // Ulangi sekali. Bahan pencarian yang sudah ada langsung dipakai menjawab.
+      slow = true;
+      continue;
+    }
     const choice = Array.isArray(data.choices) && isObj(data.choices[0]) ? data.choices[0] : {};
     const message = isObj(choice.message) ? choice.message : {};
     const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls.filter(isObj) : [];
@@ -374,6 +387,8 @@ const urlsIn = (text: string) => [...new Set((text.match(/https?:\/\/[^\s<>()[\]
 
 async function complete({ key, order, signal }: Run, messages: Json[], tools: Json[], last: boolean, retry: boolean): Promise<Json> {
   let res: Response;
+  let text: string;
+  const timeout = AbortSignal.timeout(CALL_TIMEOUT_MS);
   try {
     res = await fetch(`${process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1'}/chat/completions`, {
       method: 'POST',
@@ -385,13 +400,17 @@ async function complete({ key, order, signal }: Run, messages: Json[], tools: Js
         tools,
         tool_choice: last ? 'none' : 'auto',
       }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]),
+      signal: AbortSignal.any([signal, timeout]),
     });
+    // OpenRouter mengirim status 200 lebih dulu, jadi batas waktu bisa habis saat isinya dibaca.
+    text = await res.text();
   } catch (e) {
     console.error('claw3d: openrouter gagal:', e instanceof Error ? e.message : e);
+    if (signal.aborted) throw e;
+    if (timeout.aborted) throw new SlowError('Model terlalu lama menjawab. Coba lagi.');
     throw new ChatError('OpenRouter tidak merespons. Coba lagi.');
   }
-  const data = parse(await res.text().catch(() => ''));
+  const data = parse(text);
   if (!res.ok || !data || data.error) {
     const detail = isObj(data?.error) && typeof data.error.message === 'string' ? data.error.message : `HTTP ${res.status}`;
     console.error('claw3d: openrouter menolak:', res.status, detail);

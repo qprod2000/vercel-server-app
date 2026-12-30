@@ -712,7 +712,10 @@ export class CustomRuntimeProvider implements RuntimeProvider {
       session.messages.push({ role, text, timestamp: session.updatedAt });
       this.saveSessions();
     };
-    record("user", delegatedMessageText(task));
+    const request = delegatedMessageText(task);
+    const latest = session.messages.at(-1);
+    // Saat diulang, tugasnya sudah tercatat.
+    if (latest?.role !== "user" || latest.text !== request) record("user", request);
     // Hanya tugasnya yang dikirim, bukan riwayat chat agen itu dengan pengguna.
     const payload = await this.requestCompletion(
       {
