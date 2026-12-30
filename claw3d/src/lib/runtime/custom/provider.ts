@@ -22,6 +22,7 @@ import {
   type DelegationEvent,
   parseDelegation,
   runDelegation,
+  STALE_MS,
 } from "@/lib/runtime/custom/delegation";
 import {
   buildAgentHandoffInstruction,
@@ -87,6 +88,8 @@ type SessionMessage = {
   role: "user" | "assistant";
   text: string;
   timestamp: number;
+  /** Catatan kegagalan: tampil di chat, tetapi tidak dikirim ke model. */
+  failed?: boolean;
 };
 
 type SessionRecord = {
@@ -300,6 +303,11 @@ export class CustomRuntimeProvider implements RuntimeProvider {
       .then(() => {
         const stored = JSON.parse(readFile(CHATS_FILE) || "[]") as SessionRecord[];
         for (const session of stored) {
+          // Halaman ditutup sebelum jawabannya datang. Yang masih baru mungkin sedang dikerjakan di tab lain.
+          const last = session.messages.at(-1);
+          if (last?.role === "user" && Date.now() - (last.timestamp ?? 0) > STALE_MS) {
+            session.messages.push({ role: "assistant", text: "Error: Tidak ada jawaban. Kirim lagi bila masih perlu.", timestamp: last.timestamp, failed: true });
+          }
           if (!this.sessions.has(session.sessionKey)) this.sessions.set(session.sessionKey, session);
         }
         void blockInterruptedCards().catch((error) => console.error("[delegation]", error));
@@ -309,6 +317,17 @@ export class CustomRuntimeProvider implements RuntimeProvider {
         throw error;
       });
     return this.sessionsLoaded;
+  }
+
+  /**
+   * Kantor menganggap agen sedang bekerja selama pesan terakhirnya dari pengguna, jadi
+   * kegagalan harus tercatat sebagai balasan. Teksnya sama dengan yang ditampilkan chat.
+   */
+  private recordFailure(session: SessionRecord, text: string): void {
+    const timestamp = Date.now();
+    session.messages.push({ role: "assistant", text, timestamp, failed: true });
+    session.updatedAt = timestamp;
+    this.saveSessions();
   }
 
   private saveSessions(): void {
@@ -579,7 +598,7 @@ export class CustomRuntimeProvider implements RuntimeProvider {
     this.saveSessions();
 
     try {
-      const messages = session.messages.slice(-MAX_CONTEXT_MESSAGES).map((entry) => ({
+      const messages = session.messages.filter((entry) => !entry.failed).slice(-MAX_CONTEXT_MESSAGES).map((entry) => ({
         role: entry.role,
         content: entry.text,
       }));
@@ -622,19 +641,20 @@ export class CustomRuntimeProvider implements RuntimeProvider {
       };
     } catch (error) {
       if (isAbortLikeError(error, controller)) {
+        this.recordFailure(session, "Dihentikan.");
         return {
           status: "aborted",
           runId: runId || null,
         };
       }
       const health = await this.fetchHealth().catch(() => null);
-      throw new Error(
-        buildChatFailureMessage(
-          502,
-          error instanceof Error ? error.message : String(error),
-          health
-        )
+      const failure = buildChatFailureMessage(
+        502,
+        error instanceof Error ? error.message : String(error),
+        health
       );
+      this.recordFailure(session, `Error: ${failure}`);
+      throw new Error(failure);
     } finally {
       if (runId) {
         this.activeRunsByRunId.delete(runId);
@@ -676,7 +696,12 @@ export class CustomRuntimeProvider implements RuntimeProvider {
       signal,
       agentName,
       onProgress,
-      onEvent: emit,
+      onEvent: (event) => {
+        if (event.type === "end" && event.error) {
+          this.recordFailure(this.ensureSession(event.sessionKey, event.agentId, null), `Error: ${event.error}`);
+        }
+        emit(event);
+      },
       runAgent: (task, message, sessionKey) => this.runDelegatedTask(task, message, sessionKey, signal),
     });
     signal.throwIfAborted();
